@@ -268,6 +268,26 @@ export const deleteSubscriptionPlan = async (req, res) => {
     res.status(400).json({ error: error.message });
   }
 };
+const formatBillNumber = (seq) => `REC-${String(seq).padStart(4, '0')}`;
+
+const attachBillDataList = async (subs) => {
+  if (!subs || subs.length === 0) return [];
+  const allIds = await prisma.subscription.findMany({
+    select: { id: true },
+    orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
+  });
+  const indexMap = new Map(allIds.map((row, idx) => [row.id, idx + 1]));
+  return subs.map((sub) => ({
+    ...sub,
+    billNumber: formatBillNumber(indexMap.get(sub.id) || 1),
+  }));
+};
+
+const attachBillData = async (sub) => {
+  const [withBill] = await attachBillDataList([sub]);
+  return withBill;
+};
+
 export const purchaseSubscription = async (req, res) => {
   try {
     const { planId, paymentMethod, paidAmount } = req.body;
@@ -322,10 +342,13 @@ export const purchaseSubscription = async (req, res) => {
         status: 'ACTIVE',
         maxDuties: plan.maxDuties || 0,
       },
-      include: { plan: true },
+      include: {
+        plan: true,
+        driver: { select: { id: true, name: true, phone: true } },
+      },
     });
 
-    res.status(201).json(subscription);
+    res.status(201).json(await attachBillData(subscription));
   } catch (error) {
     res.status(400).json({ error: error.message });
   }
@@ -427,7 +450,7 @@ export const getAllSubscriptions = async (req, res) => {
       return { ...sub, _totalAdminCommission: totalAdminCommission, _completedRidesCount: completedRidesCount };
     }));
 
-    res.json({ success: true, subscriptions: enriched.map(attachExcessData) });
+    res.json({ success: true, subscriptions: await attachBillDataList(enriched.map(attachExcessData)) });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -574,7 +597,7 @@ export const getDriverSubscription = async (req, res) => {
       );
       return { ...sub, _totalAdminCommission: totalAdminCommission, _completedRidesCount: completedBookings.length };
     }));
-    const withExcess = enriched.map(attachExcessData);
+    const withExcess = await attachBillDataList(enriched.map(attachExcessData));
 
     // Attach all active subscriptions list while keeping primary fields top-level
     const responsePayload = {
@@ -601,7 +624,31 @@ export const getDriverAllActiveSubscriptions = async (req, res) => {
       include: { plan: true },
       orderBy: { startDate: 'desc' }
     });
-    res.json({ success: true, subscriptions: activeSubscriptions.map(attachExcessData) });
+    res.json({ success: true, subscriptions: await attachBillDataList(activeSubscriptions.map(attachExcessData)) });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+// Return all package bills (active, expired, cancelled) for the logged-in driver
+export const getDriverSubscriptionBills = async (req, res) => {
+  try {
+    const driverId = req.user.userId;
+    await updateExpiredSubscriptions(driverId);
+
+    const subscriptions = await prisma.subscription.findMany({
+      where: { driverId },
+      include: {
+        plan: true,
+        driver: { select: { id: true, name: true, phone: true } },
+      },
+      orderBy: { startDate: 'desc' },
+    });
+
+    res.json({
+      success: true,
+      bills: await attachBillDataList(subscriptions),
+    });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -738,10 +785,13 @@ export const payRemainingAmount = async (req, res) => {
         paymentDueDate: fullyPaid ? null : subscription.paymentDueDate,
         ...(paymentMethod && { paymentMethod }),
       },
-      include: { plan: true }
+      include: {
+        plan: true,
+        driver: { select: { id: true, name: true, phone: true } },
+      }
     });
 
-    res.json({ success: true, subscription: updated });
+    res.json({ success: true, subscription: await attachBillData(updated) });
   } catch (error) {
     res.status(400).json({ success: false, error: error.message });
   }

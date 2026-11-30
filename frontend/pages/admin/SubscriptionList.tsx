@@ -1,6 +1,7 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../../api/config.js';
 import apiClient from '../../api/axiosConfig.js';
+import PackageBillModal from '../../components/driver/PackageBillModal';
 
 interface Subscription {
   id: string;
@@ -85,6 +86,7 @@ const SubscriptionList: React.FC = () => {
   const [showSettleModal, setShowSettleModal] = useState(false);
   const [settleTargetSub, setSettleTargetSub] = useState<any>(null);
   const [settleAmount, setSettleAmount] = useState('');
+  const [billModalSub, setBillModalSub] = useState<Subscription | null>(null);
   const [isSettling, setIsSettling] = useState(false);
 
   const handleSettleExcess = async (e: React.FormEvent) => {
@@ -489,6 +491,12 @@ const SubscriptionList: React.FC = () => {
                       {sub.status}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => setBillModalSub(sub)}
+                        className="text-[10px] font-bold px-2 py-1 rounded text-[#0B192C] bg-gray-100 hover:bg-gray-200"
+                      >
+                        Bill
+                      </button>
                       {sub.status === 'ACTIVE' ? (
                         <button
                           onClick={() => updateSubscriptionStatus(sub.id, 'CANCELLED')}
@@ -576,6 +584,12 @@ const SubscriptionList: React.FC = () => {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <button
+                          onClick={() => setBillModalSub(sub)}
+                          className="rounded-md bg-gray-100 px-2.5 py-1.5 text-[11px] font-bold text-[#0B192C] transition hover:bg-gray-200"
+                        >
+                          Bill
+                        </button>
                         {sub.remainingAmount !== undefined && sub.remainingAmount !== null && sub.remainingAmount > 0 && sub.status === 'ACTIVE' && (
                           <button
                             onClick={() => {
@@ -1082,6 +1096,12 @@ const SubscriptionList: React.FC = () => {
           </div>
         </div>
       )}
+      <PackageBillModal
+        bill={billModalSub}
+        driverName={billModalSub?.driver?.name}
+        driverPhone={billModalSub?.driver?.phone}
+        onClose={() => setBillModalSub(null)}
+      />
     </div>
   );
 };

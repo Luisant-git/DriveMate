@@ -21,6 +21,7 @@ import ConfirmModal from '../../components/common/ConfirmModal';
 import DocumentViewerModal from '../../components/admin/DocumentViewerModal';
 import ImageCropperModal from '../../components/common/ImageCropperModal';
 import UberLanguageSelector from '../../components/common/UberLanguageSelector';
+import PackageBillModal from '../../components/driver/PackageBillModal';
 import { useLanguage } from '../../context/LanguageContext';
 
 const TripTimer = ({ startTime }: { startTime: string }) => {
@@ -101,6 +102,8 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
   const [showPayRemainingModal, setShowPayRemainingModal] = useState<boolean>(false);
   const [payRemainingTarget, setPayRemainingTarget] = useState<any>(null);
   const [payRemainingAmount, setPayRemainingAmount] = useState<string>('');
+  const [selectedBill, setSelectedBill] = useState<any>(null);
+  const [packageBills, setPackageBills] = useState<any[]>([]);
   // End-trip OTP state
   const [endingTripId, setEndingTripId] = useState<string | null>(null);
   const [endOtp, setEndOtp] = useState('');
@@ -278,6 +281,23 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
     }
   };
 
+  const fetchPackageBills = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/subscriptions/driver/bills`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('auth-token')}`
+        },
+        credentials: 'include'
+      });
+      const data = await response.json();
+      if (response.ok && data?.success && Array.isArray(data.bills)) {
+        setPackageBills(data.bills);
+      }
+    } catch (error) {
+      console.error('Error fetching package bills:', error);
+    }
+  };
+
   useEffect(() => {
     const fetchPackages = async () => {
       try {
@@ -315,6 +335,7 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
 
     fetchPackages();
     fetchCurrentSubscription();
+    fetchPackageBills();
     fetchTrips();
   }, [activeTab, driver.id]);
 
@@ -390,6 +411,7 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
         const driverRes = await tripAPI.getDriverTrips();
         if (driverRes.success) setTrips(driverRes.trips);
         fetchCurrentSubscription();
+    fetchPackageBills();
       } else { alert('Failed: ' + (result.error || 'Invalid OTP')); }
     } catch { alert('Error completing trip. Try again.'); }
     finally { setIsCompletingTrip(false); }
@@ -580,18 +602,10 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
       const data = await response.json();
 
       if (response.ok) {
-        alert("Package subscribed successfully!");
-        // Refresh subscription data
-        const subResponse = await fetch(`${API_BASE_URL}/api/subscriptions/driver`, {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('auth-token')}`
-          },
-          credentials: 'include'
-        });
-        const subData = await subResponse.json();
-        if (subResponse.ok && subData) {
-          setCurrentSubscription(subData);
-        }
+        setPartialAmount('');
+        setPaymentMode('FULL');
+        setSelectedBill(data);
+        await Promise.all([fetchCurrentSubscription(), fetchPackageBills()]);
       } else {
         alert(data.error || 'Failed to subscribe');
       }
@@ -1273,21 +1287,30 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
                                   </div>
                                 </div>
                               </div>
-                              {/* Start / End date row */}
+                              {/* Start / End date + View Bill row */}
                               {(sub.startDate || sub.endDate) && (
-                                <div className="mt-2.5 pt-2.5 border-t border-gray-200 grid grid-cols-2 gap-2">
-                                  <div>
-                                    <p className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Start</p>
-                                    <p className="text-[11px] font-bold text-gray-700 mt-0.5">
-                                      {sub.startDate ? fmtDate(sub.startDate) : '—'}
-                                    </p>
+                                <div className="mt-2.5 pt-2.5 border-t border-gray-200 flex items-end justify-between gap-2">
+                                  <div className="grid grid-cols-2 gap-4 flex-1">
+                                    <div>
+                                      <p className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Start</p>
+                                      <p className="text-[11px] font-bold text-gray-700 mt-0.5">
+                                        {sub.startDate ? fmtDate(sub.startDate) : '—'}
+                                      </p>
+                                    </div>
+                                    <div>
+                                      <p className="text-[9px] font-bold uppercase tracking-wider text-gray-400">End</p>
+                                      <p className="text-[11px] font-bold text-gray-700 mt-0.5">
+                                        {sub.endDate ? fmtDate(sub.endDate) : '—'}
+                                      </p>
+                                    </div>
                                   </div>
-                                  <div>
-                                    <p className="text-[9px] font-bold uppercase tracking-wider text-gray-400">End</p>
-                                    <p className="text-[11px] font-bold text-gray-700 mt-0.5">
-                                      {sub.endDate ? fmtDate(sub.endDate) : '—'}
-                                    </p>
-                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedBill(sub)}
+                                    className="flex-shrink-0 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-[#0B192C] text-white hover:bg-[#1E3E62] transition"
+                                  >
+                                    View Bill
+                                  </button>
                                 </div>
                               )}
                             </div>
@@ -1315,6 +1338,64 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
                             </button>
                           </div>
                         </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Package Bills — every package taken */}
+                  {packageBills.length > 0 && (
+                    <div className="mb-6">
+                      <div className="flex items-center justify-between mb-3 px-1">
+                        <p className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-gray-700">
+                          Package Bills ({packageBills.length})
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        {packageBills.map((bill: any) => {
+                          const paidAmt = Number(bill.paidAmount ?? bill.amount ?? 0);
+                          const isPaid = bill.paymentStatus === 'PAID' || (bill.remainingAmount ?? 0) <= 0;
+                          const billDate = bill.startDate
+                            ? new Date(bill.startDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                            : '—';
+                          return (
+                            <div
+                              key={`bill-${bill.id}`}
+                              className="bg-white border border-gray-200 rounded-xl p-3 flex items-center justify-between gap-3 shadow-xs hover:border-gray-300 transition"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <p className="text-xs sm:text-sm font-bold text-gray-900 truncate">
+                                    {bill.plan?.name || 'Driver Package'}
+                                  </p>
+                                  <span
+                                    className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
+                                      isPaid
+                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                        : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                    }`}
+                                  >
+                                    {bill.paymentStatus || 'PAID'}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-gray-500 mt-0.5 truncate">
+                                  {bill.billNumber || `REC-${bill.id?.slice(-4).toUpperCase()}`} · {billDate} · {bill.paymentMethod || 'CASH'}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2.5 flex-shrink-0">
+                                <span className="text-sm font-black text-gray-900">
+                                  ₹{paidAmt.toLocaleString('en-IN')}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedBill(bill)}
+                                  className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-gray-300 bg-gray-50 hover:bg-gray-100 text-gray-800 transition"
+                                >
+                                  Receipt
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -2119,8 +2200,10 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
                         const data = await res.json();
                         if (data.success) {
                           setShowPayRemainingModal(false); setPayRemainingTarget(null); setPayRemainingAmount('');
-                          fetchCurrentSubscription();
-                          setConfirmConfig({ isOpen: true, title: 'Payment Successful', message: `₹${amt} paid successfully!`, type: 'success', confirmText: 'OK', onConfirm: () => setConfirmConfig(p => ({ ...p, isOpen: false })) });
+                          await Promise.all([fetchCurrentSubscription(), fetchPackageBills()]);
+                          if (data.subscription) {
+                            setSelectedBill(data.subscription);
+                          }
                         } else { alert(data.error || 'Payment failed'); }
                       } catch { alert('Payment failed. Try again.'); }
                     }}
@@ -2593,6 +2676,13 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
               );
             })()}
       
+      <PackageBillModal
+        bill={selectedBill}
+        driverName={driver?.name}
+        driverPhone={driver?.phone}
+        onClose={() => setSelectedBill(null)}
+      />
+
       <ConfirmModal {...confirmConfig} onCancel={closeConfirm} />
     </div >
   );

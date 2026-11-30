@@ -1,4 +1,4 @@
-﻿import express from 'express';
+import express from 'express';
 import {
   createSubscriptionPlan,
   getSubscriptionPlans,
@@ -14,6 +14,7 @@ import {
   adminCreateSubscription,
   updateSubscriptionPayment,
   getDriverAllActiveSubscriptions,
+  getDriverSubscriptionBills,
   payRemainingAmount,
   settleDriverCommission,
 } from '../controllers/subscription.controller.js';
@@ -218,6 +219,7 @@ router.put('/admin/status/:id', authenticateToken, requireRole(['ADMIN']), setSu
 
 router.get('/driver', authenticateToken, requireRole(['DRIVER']), getDriverSubscription);
 router.get('/driver/active-list', authenticateToken, requireRole(['DRIVER']), getDriverAllActiveSubscriptions);
+router.get('/driver/bills', authenticateToken, requireRole(['DRIVER']), getDriverSubscriptionBills);
 router.get('/lead', authenticateLead, getLeadSubscriptions);
 
 router.post('/admin/create', authenticateToken, requireRole(['ADMIN']), adminCreateSubscription);
