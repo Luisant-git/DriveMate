@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import apiClient from '../../api/axiosConfig.js';
 import { API_BASE_URL } from '../../api/config.js';
+import { uploadFile } from '../../api/upload.js';
 import DocumentViewerModal from '../../components/admin/DocumentViewerModal';
 
 type EntityType = 'DRIVER' | 'LEAD';
@@ -25,6 +26,7 @@ interface VerificationRecord {
   id: string;
   status: string;
   notes?: string;
+  voiceRecordingUrl?: string;
   verifiedAt: string;
 }
 
@@ -58,8 +60,31 @@ export default function QuarterlyVerification() {
   const [history, setHistory] = useState<VerificationRecord[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [verifyNotes, setVerifyNotes] = useState('');
+  const [voiceRecordingUrl, setVoiceRecordingUrl] = useState('');
+  const [voiceFileName, setVoiceFileName] = useState('');
+  const [uploadingVoice, setUploadingVoice] = useState(false);
+  const [voiceUploadError, setVoiceUploadError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showVerifyForm, setShowVerifyForm] = useState(false);
+
+  const handleVoiceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingVoice(true);
+    setVoiceUploadError('');
+    try {
+      const res = await uploadFile(file);
+      const uploadedUrl = res.path || res.fileId;
+      if (!uploadedUrl) throw new Error('Upload failed');
+      setVoiceRecordingUrl(uploadedUrl);
+      setVoiceFileName(file.name);
+    } catch (err: any) {
+      setVoiceUploadError(err?.message || 'Failed to upload voice recording');
+    } finally {
+      setUploadingVoice(false);
+      e.target.value = '';
+    }
+  };
 
   const handleDownload = async (url: string, name: string) => {
     try {
@@ -102,6 +127,9 @@ export default function QuarterlyVerification() {
     setSelectedEntity(entity);
     setShowVerifyForm(false);
     setVerifyNotes('');
+    setVoiceRecordingUrl('');
+    setVoiceFileName('');
+    setVoiceUploadError('');
     setHistoryLoading(true);
     try {
       const res = await apiClient.get(`/admin/verification/${entity.id}/history`);
@@ -122,6 +150,7 @@ export default function QuarterlyVerification() {
         entityType: tab,
         status,
         notes: verifyNotes,
+        voiceRecordingUrl: voiceRecordingUrl || undefined,
       });
       await fetchAll();
       // refresh history
@@ -134,6 +163,9 @@ export default function QuarterlyVerification() {
       if (updated) setSelectedEntity(updated);
       setShowVerifyForm(false);
       setVerifyNotes('');
+      setVoiceRecordingUrl('');
+      setVoiceFileName('');
+      setVoiceUploadError('');
     } catch (e) {
       console.error(e);
     } finally {
@@ -379,6 +411,49 @@ export default function QuarterlyVerification() {
                     value={verifyNotes}
                     onChange={e => setVerifyNotes(e.target.value)}
                   />
+
+                  {/* Phone Call Voice Recording Upload */}
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-bold text-gray-700">
+                        Call Voice Recording (Optional)
+                      </label>
+                      {voiceRecordingUrl && (
+                        <button
+                          type="button"
+                          onClick={() => { setVoiceRecordingUrl(''); setVoiceFileName(''); setVoiceUploadError(''); }}
+                          className="text-[11px] font-bold text-red-600 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    {!voiceRecordingUrl ? (
+                      <label className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border border-dashed border-gray-300 bg-white hover:bg-gray-50 cursor-pointer text-xs font-semibold text-gray-700 transition">
+                        <svg className="w-4 h-4 text-[#0B192C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                        </svg>
+                        <span>{uploadingVoice ? 'Uploading audio...' : 'Upload phone recording (.mp3, .wav, .m4a, .amr)'}</span>
+                        <input
+                          type="file"
+                          accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.amr,.3gp,.webm"
+                          disabled={uploadingVoice}
+                          onChange={handleVoiceUpload}
+                          className="hidden"
+                        />
+                      </label>
+                    ) : (
+                      <div className="space-y-1.5">
+                        <p className="text-[11px] font-semibold text-emerald-700 truncate">
+                          ✓ {voiceFileName || 'Voice recording uploaded'}
+                        </p>
+                        <audio controls src={docUrl(voiceRecordingUrl) || voiceRecordingUrl} className="w-full h-8" />
+                      </div>
+                    )}
+                    {voiceUploadError && (
+                      <p className="text-[11px] font-semibold text-red-600">{voiceUploadError}</p>
+                    )}
+                  </div>
                   <div className="flex gap-2">
                     <button
                       onClick={() => submitVerification('PASSED')}
@@ -428,6 +503,11 @@ export default function QuarterlyVerification() {
                         <div className="flex-1 min-w-0">
                           <p className="text-xs text-gray-500">{new Date(r.verifiedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
                           {r.notes && <p className="text-xs text-gray-700 mt-0.5">{r.notes}</p>}
+                          {r.voiceRecordingUrl && (
+                            <div className="mt-2">
+                              <audio controls src={docUrl(r.voiceRecordingUrl) || r.voiceRecordingUrl} className="w-full h-8" />
+                            </div>
+                          )}
                         </div>
                       </div>
                     ))}

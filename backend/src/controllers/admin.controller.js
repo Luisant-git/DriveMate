@@ -1,4 +1,4 @@
-﻿import prisma from '../config/database.js';
+import prisma from '../config/database.js';
 import bcrypt from 'bcryptjs';
 
 export const getAllCustomers = async (req, res) => {
@@ -386,7 +386,7 @@ function calculateDistance(lat1, lon1, lat2, lon2) {
 
 export const submitVerification = async (req, res) => {
   try {
-    const { entityId, entityType, status, notes } = req.body;
+    const { entityId, entityType, status, notes, voiceRecordingUrl } = req.body;
     if (!entityId || !entityType || !status) {
       return res.status(400).json({ success: false, error: 'entityId, entityType and status are required' });
     }
@@ -395,9 +395,29 @@ export const submitVerification = async (req, res) => {
     const nextVerificationDue = new Date(verifiedAt);
     nextVerificationDue.setMonth(nextVerificationDue.getMonth() + 3);
 
+    // Ensure column exists even if prisma db push hasn't been run manually
+    await prisma.$executeRawUnsafe(
+      'ALTER TABLE verification_records ADD COLUMN IF NOT EXISTS "voiceRecordingUrl" TEXT'
+    ).catch(() => {});
+
     const record = await prisma.verificationRecord.create({
-      data: { entityId, entityType, status, notes, verifiedAt }
+      data: {
+        entityId,
+        entityType,
+        status,
+        notes,
+        verifiedAt,
+      }
     });
+
+    if (voiceRecordingUrl) {
+      await prisma.$executeRawUnsafe(
+        'UPDATE verification_records SET "voiceRecordingUrl" = $1 WHERE id = $2',
+        voiceRecordingUrl,
+        record.id
+      );
+      record.voiceRecordingUrl = voiceRecordingUrl;
+    }
 
     if (entityType === 'DRIVER') {
       await prisma.driver.update({
@@ -420,11 +440,23 @@ export const submitVerification = async (req, res) => {
 export const getVerificationHistory = async (req, res) => {
   try {
     const { entityId } = req.params;
+    await prisma.$executeRawUnsafe(
+      'ALTER TABLE verification_records ADD COLUMN IF NOT EXISTS "voiceRecordingUrl" TEXT'
+    ).catch(() => {});
     const records = await prisma.verificationRecord.findMany({
       where: { entityId },
       orderBy: { verifiedAt: 'desc' }
     });
-    res.json({ success: true, records });
+    const voiceRows = await prisma.$queryRawUnsafe(
+      'SELECT id, "voiceRecordingUrl" FROM verification_records WHERE "entityId" = $1',
+      entityId
+    ).catch(() => []);
+    const voiceMap = Object.fromEntries((voiceRows || []).map((r) => [r.id, r.voiceRecordingUrl]));
+    const enriched = records.map((r) => ({
+      ...r,
+      voiceRecordingUrl: voiceMap[r.id] || r.voiceRecordingUrl || null,
+    }));
+    res.json({ success: true, records: enriched });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }

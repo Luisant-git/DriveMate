@@ -480,12 +480,13 @@ model Session {
 }
 
 model VerificationRecord {
-  id         String   @id @default(cuid())
-  entityId   String
-  entityType String
-  status     String
-  notes      String?
-  verifiedAt DateTime @default(now())
+  id                String   @id @default(cuid())
+  entityId          String
+  entityType        String
+  status            String
+  notes             String?
+  voiceRecordingUrl String?
+  verifiedAt        DateTime @default(now())
 
   @@map("verification_records")
 }

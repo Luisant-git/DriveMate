@@ -1,7 +1,8 @@
-﻿import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import DocumentViewerModal from './DocumentViewerModal';
 import { API_BASE_URL } from '../../api/config.js';
 import apiClient from '../../api/axiosConfig.js';
+import { uploadFile } from '../../api/upload.js';
 
 export interface DriverDocumentItem {
   label: string;
@@ -73,6 +74,80 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
   const [settleAmount, setSettleAmount] = useState('');
   const [isSettling, setIsSettling] = useState(false);
   const [settleSuccessMsg, setSettleSuccessMsg] = useState<string | null>(null);
+  const [verificationHistory, setVerificationHistory] = useState<any[]>([]);
+  const [verificationLoading, setVerificationLoading] = useState(false);
+  const [showVerifyForm, setShowVerifyForm] = useState(false);
+  const [verifyNotes, setVerifyNotes] = useState('');
+  const [voiceRecordingUrl, setVoiceRecordingUrl] = useState('');
+  const [voiceFileName, setVoiceFileName] = useState('');
+  const [uploadingVoice, setUploadingVoice] = useState(false);
+  const [voiceUploadError, setVoiceUploadError] = useState('');
+  const [showVoicePreview, setShowVoicePreview] = useState(false);
+  const [verifySubmitting, setVerifySubmitting] = useState(false);
+
+  const handleVoiceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingVoice(true);
+    setVoiceUploadError('');
+    try {
+      const res = await uploadFile(file);
+      const uploadedUrl = res.path || res.fileId;
+      if (!uploadedUrl) throw new Error('Upload failed');
+      setVoiceRecordingUrl(uploadedUrl);
+      setVoiceFileName(file.name);
+    } catch (err: any) {
+      setVoiceUploadError(err?.message || 'Failed to upload voice recording');
+    } finally {
+      setUploadingVoice(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleSubmitVerification = async (status: 'PASSED' | 'FAILED') => {
+    if (!driver?.id) return;
+    setVerifySubmitting(true);
+    try {
+      await apiClient.post('/admin/verification', {
+        entityId: driver.id,
+        entityType: isLead ? 'LEAD' : 'DRIVER',
+        status,
+        notes: verifyNotes,
+        voiceRecordingUrl: voiceRecordingUrl || undefined,
+      });
+      const res = await apiClient.get(`/admin/verification/${driver.id}/history`);
+      setVerificationHistory(res.data?.records || []);
+      setShowVerifyForm(false);
+      setVerifyNotes('');
+      setVoiceRecordingUrl('');
+      setVoiceFileName('');
+      setVoiceUploadError('');
+    } catch (err: any) {
+      alert(err?.response?.data?.error || 'Failed to save verification');
+    } finally {
+      setVerifySubmitting(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!driver?.id) return;
+    let active = true;
+    setVerificationLoading(true);
+    apiClient
+      .get(`/admin/verification/${driver.id}/history`)
+      .then((res) => {
+        if (active) setVerificationHistory(res.data?.records || []);
+      })
+      .catch(() => {
+        if (active) setVerificationHistory([]);
+      })
+      .finally(() => {
+        if (active) setVerificationLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [driver?.id]);
 
   const activeSub = driver?.activeSubscription;
   // Excess amount fields come from the API (attachExcessData); fall back to
@@ -205,7 +280,7 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
     const date = new Date(dateStr);
     const now = new Date();
     const diffDays = Math.ceil((date.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-    
+
     if (diffDays < 0) return { text: 'Expired', color: 'bg-red-50 text-red-700 border-red-200' };
     if (diffDays <= 30) return { text: `Expiring in ${diffDays}d`, color: 'bg-amber-50 text-amber-700 border-amber-200' };
     return { text: 'Valid', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
@@ -222,11 +297,11 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
 
   return (
     <>
-      <div 
+      <div
         className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-5 transition-all overflow-y-auto"
         onClick={onClose}
       >
-        <div 
+        <div
           className="bg-[#f8f9fa] rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-gray-200 animate-in fade-in zoom-in-95 duration-200 my-auto"
           onClick={(e) => e.stopPropagation()}
         >
@@ -236,9 +311,9 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
               {/* Avatar circle */}
               <div className="relative">
                 {avatarUrl ? (
-                  <img 
-                    src={avatarUrl} 
-                    alt={driver.name} 
+                  <img
+                    src={avatarUrl}
+                    alt={driver.name}
                     className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-black/10 shadow-md bg-gray-100"
                     onError={(e) => {
                       // Fallback to initial
@@ -288,8 +363,8 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
             {/* Header Actions */}
             <div className="flex items-center gap-2">
               {onOpenChangePassword && (
-                <button 
-                  onClick={onOpenChangePassword} 
+                <button
+                  onClick={onOpenChangePassword}
                   className="px-3.5 py-2 bg-neutral-900 hover:bg-[#0B192C] text-white text-xs font-bold rounded-xl transition shadow-sm active:scale-95 flex items-center gap-1.5"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -298,8 +373,8 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
                   <span>Change Password</span>
                 </button>
               )}
-              <button 
-                onClick={onClose} 
+              <button
+                onClick={onClose}
                 className="w-9 h-9 bg-gray-100 hover:bg-gray-200 rounded-xl flex items-center justify-center transition active:scale-95 text-gray-500 hover:text-[#0B192C]"
                 title="Close"
               >
@@ -314,7 +389,7 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
           <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
             {/* Upper Grid: Personal Information + Contact & Vehicle */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              
+
               {/* Paper Container 1: Personal Information */}
               <div className="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-sm hover:shadow-md transition-shadow space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-gray-100">
@@ -465,7 +540,7 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
 
               {/* Paper Container 2: Contact, Vehicle & Package Info */}
               <div className="space-y-5">
-                
+
                 {/* Contact & Vehicle Info Card */}
                 <div className="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-sm hover:shadow-md transition-shadow space-y-4">
                   <div className="flex items-center justify-between pb-3 border-b border-gray-100">
@@ -579,7 +654,7 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
                         )}
                       </div>
 
-                      <button 
+                      <button
                         onClick={onOpenUpdatePackage}
                         className="px-4 py-2 bg-[#0B192C] hover:bg-[#1E3E62] text-white text-xs font-bold rounded-xl transition shadow-sm active:scale-95 flex items-center gap-1.5 flex-shrink-0"
                       >
@@ -678,26 +753,25 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
                   const fullUrl = docUrl(doc.path);
 
                   return (
-                    <div 
-                      key={doc.label} 
-                      className={`py-1.5 px-2.5 sm:px-3 rounded-lg border transition-all flex items-center justify-between gap-2.5 ${
-                        hasPath 
-                          ? 'bg-gray-50/70 hover:bg-gray-50 border-gray-200 shadow-2xs' 
-                          : 'bg-neutral-50/40 border-dashed border-gray-200 opacity-60'
-                      }`}
+                    <div
+                      key={doc.label}
+                      className={`py-1.5 px-2.5 sm:px-3 rounded-lg border transition-all flex items-center justify-between gap-2.5 ${hasPath
+                        ? 'bg-gray-50/70 hover:bg-gray-50 border-gray-200 shadow-2xs'
+                        : 'bg-neutral-50/40 border-dashed border-gray-200 opacity-60'
+                        }`}
                     >
                       {/* Left: Thumbnail / Document Icon + Name & Status */}
                       <div className="flex items-center gap-2.5 min-w-0">
                         {hasPath && fullUrl ? (
-                          <div 
+                          <div
                             onClick={() => handleViewDoc(doc.path, doc.label)}
                             className="w-7 h-7 sm:w-8 sm:h-8 rounded-md overflow-hidden bg-gray-200 border border-gray-300 flex-shrink-0 cursor-pointer hover:opacity-80 transition"
                             title="Click to view"
                           >
-                            <img 
-                              src={fullUrl} 
-                              alt="" 
-                              className="w-full h-full object-cover" 
+                            <img
+                              src={fullUrl}
+                              alt=""
+                              className="w-full h-full object-cover"
                               onError={(e) => {
                                 (e.target as HTMLElement).style.display = 'none';
                               }}
@@ -741,11 +815,10 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
                           type="button"
                           disabled={!hasPath}
                           onClick={() => handleViewDoc(doc.path, doc.label)}
-                          className={`px-2 py-1 rounded-md text-[11px] font-bold transition flex items-center gap-1 ${
-                            hasPath 
-                              ? 'bg-white hover:bg-gray-100 text-gray-900 border border-gray-300 shadow-2xs active:scale-95' 
-                              : 'bg-gray-100 text-gray-300 border border-gray-200 cursor-not-allowed'
-                          }`}
+                          className={`px-2 py-1 rounded-md text-[11px] font-bold transition flex items-center gap-1 ${hasPath
+                            ? 'bg-white hover:bg-gray-100 text-gray-900 border border-gray-300 shadow-2xs active:scale-95'
+                            : 'bg-gray-100 text-gray-300 border border-gray-200 cursor-not-allowed'
+                            }`}
                           title={hasPath ? `View ${doc.label}` : 'Document not uploaded'}
                         >
                           <svg className="w-3 h-3 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -760,11 +833,10 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
                           type="button"
                           disabled={!hasPath}
                           onClick={() => handleDownloadDoc(doc.path, doc.label)}
-                          className={`px-2 py-1 rounded-md text-[11px] font-bold transition flex items-center gap-1 ${
-                            hasPath 
-                              ? 'bg-[#0B192C] hover:bg-neutral-800 text-white shadow-2xs active:scale-95' 
-                              : 'bg-gray-100 text-gray-300 cursor-not-allowed'
-                          }`}
+                          className={`px-2 py-1 rounded-md text-[11px] font-bold transition flex items-center gap-1 ${hasPath
+                            ? 'bg-[#0B192C] hover:bg-neutral-800 text-white shadow-2xs active:scale-95'
+                            : 'bg-gray-100 text-gray-300 cursor-not-allowed'
+                            }`}
                           title={hasPath ? `Download ${doc.label}` : 'Document not uploaded'}
                         >
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -777,6 +849,188 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
                   );
                 })}
               </div>
+            </div>
+
+            {/* Paper Container 5: Call Verification & Voice Recordings */}
+            <div className="bg-white rounded-xl border border-gray-200/80 p-3.5 sm:p-4 shadow-xs space-y-2.5">
+              <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-md bg-[#0B192C] text-white flex items-center justify-center shadow-xs">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-black text-gray-900 uppercase tracking-wider">
+                      Call Verification &amp; Voice Recordings
+                    </h3>
+                    <p className="text-[10px] text-gray-400 font-medium">
+                      Verification logs and uploaded call recordings
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-bold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full border border-gray-200">
+                    {verificationHistory.length} Record{verificationHistory.length === 1 ? '' : 's'}
+                  </span>
+                  {!showVerifyForm && (
+                    <button
+                      type="button"
+                      onClick={() => setShowVerifyForm(true)}
+                      className="text-[11px] font-bold px-2.5 py-1 rounded-md bg-[#0B192C] hover:bg-[#1E3E62] text-white transition"
+                    >
+                      + Verify &amp; Upload Voice
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {showVerifyForm && (
+                <div className="border border-gray-200 rounded-xl p-3.5 bg-gray-50/70 space-y-3">
+                  <div className="bg-white border border-gray-200 rounded-lg p-3 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-xs font-bold text-gray-800">Call Voice Recording</span>
+                        {voiceRecordingUrl ? (
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                            ✅ Uploaded
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-medium text-gray-500 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded-full">
+                            Not Uploaded
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
+                        {voiceRecordingUrl && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setShowVoicePreview((v) => !v)}
+                              className="text-xs bg-gray-200 text-gray-700 px-2.5 py-1.5 rounded-lg hover:bg-gray-300 transition font-bold"
+                            >
+                              {showVoicePreview ? 'Hide' : 'View'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { setVoiceRecordingUrl(''); setVoiceFileName(''); setVoiceUploadError(''); setShowVoicePreview(false); }}
+                              className="p-1.5 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 rounded-lg transition"
+                              title="Delete Recording"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                              </svg>
+                            </button>
+                          </>
+                        )}
+                        <label className={`inline-flex items-center gap-1.5 text-xs bg-[#0B192C] text-white px-3 py-1.5 rounded-lg hover:bg-[#1E3E62] transition cursor-pointer font-bold shadow-xs ${uploadingVoice ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                          </svg>
+                          <span>{uploadingVoice ? 'Uploading...' : 'Upload New'}</span>
+                          <input
+                            type="file"
+                            accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.amr,.3gp,.webm"
+                            disabled={uploadingVoice}
+                            onChange={(e) => {
+                              setShowVoicePreview(true);
+                              handleVoiceUpload(e);
+                            }}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {voiceRecordingUrl && showVoicePreview && (
+                      <div className="pt-1 space-y-1">
+                        {voiceFileName && (
+                          <p className="text-[11px] font-medium text-gray-500 truncate">{voiceFileName}</p>
+                        )}
+                        <audio controls src={docUrl(voiceRecordingUrl) || voiceRecordingUrl} className="w-full h-8" />
+                      </div>
+                    )}
+                    {voiceUploadError && (
+                      <p className="text-[11px] font-semibold text-red-600">{voiceUploadError}</p>
+                    )}
+                  </div>
+
+                  <p className="text-[11px] font-bold text-gray-700 uppercase">Mark Verification Result</p>
+                  <textarea
+                    className="w-full bg-white border border-gray-200 rounded-lg p-2.5 text-xs resize-none focus:ring-2 focus:ring-[#0B192C] focus:outline-none"
+                    rows={2}
+                    placeholder="Notes (optional)"
+                    value={verifyNotes}
+                    onChange={(e) => setVerifyNotes(e.target.value)}
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSubmitVerification('PASSED')}
+                      disabled={verifySubmitting || uploadingVoice}
+                      className="flex-1 bg-green-600 text-white py-2 rounded-lg text-xs font-bold hover:bg-green-700 disabled:opacity-50 transition"
+                    >
+                      {verifySubmitting ? 'Saving...' : '✓ Mark as Passed'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSubmitVerification('FAILED')}
+                      disabled={verifySubmitting || uploadingVoice}
+                      className="flex-1 bg-red-600 text-white py-2 rounded-lg text-xs font-bold hover:bg-red-700 disabled:opacity-50 transition"
+                    >
+                      {verifySubmitting ? 'Saving...' : '✗ Mark as Failed'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowVerifyForm(false)}
+                      className="px-3 py-2 bg-gray-100 text-gray-600 rounded-lg text-xs font-bold hover:bg-gray-200 transition"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {verificationLoading ? (
+                <p className="text-xs text-gray-400 py-2">Loading verification history...</p>
+              ) : verificationHistory.length === 0 ? (
+                <p className="text-xs text-gray-400 py-2">No call verification records yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {verificationHistory.map((rec: any) => (
+                    <div key={rec.id} className="p-3 bg-gray-50 border border-gray-200/80 rounded-lg space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${rec.status === 'PASSED'
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-red-100 text-red-700'
+                            }`}
+                        >
+                          {rec.status}
+                        </span>
+                        <span className="text-[11px] text-gray-500 font-medium">
+                          {new Date(rec.verifiedAt).toLocaleDateString('en-GB', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </span>
+                      </div>
+                      {rec.notes && <p className="text-xs text-gray-700">{rec.notes}</p>}
+                      {rec.voiceRecordingUrl && (
+                        <div className="pt-1">
+                          <audio
+                            controls
+                            src={docUrl(rec.voiceRecordingUrl) || rec.voiceRecordingUrl}
+                            className="w-full h-8"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
           </div>

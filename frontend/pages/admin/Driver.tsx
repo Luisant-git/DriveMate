@@ -50,6 +50,11 @@ export default function Driver() {
   const [verifyPoliceExpiry, setVerifyPoliceExpiry] = useState('');
   const [verifyPoliceNo, setVerifyPoliceNo] = useState('');
   const [verifyLicenseExpiry, setVerifyLicenseExpiry] = useState('');
+  const [voiceRecordingUrl, setVoiceRecordingUrl] = useState('');
+  const [voiceFileName, setVoiceFileName] = useState('');
+  const [uploadingVoice, setUploadingVoice] = useState(false);
+  const [voiceUploadError, setVoiceUploadError] = useState('');
+  const [showVoicePreview, setShowVoicePreview] = useState(false);
 
   // Add driver modal state
   const [showAddDriverModal, setShowAddDriverModal] = useState(false);
@@ -181,10 +186,41 @@ export default function Driver() {
     }
   };
 
+  const handleVoiceUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingVoice(true);
+    setVoiceUploadError('');
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const response = await fetch(`${API_BASE_URL}/api/upload/file`, {
+        method: 'POST',
+        body: formData,
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || 'Failed to upload voice recording');
+      }
+      setVoiceRecordingUrl(result.path || result.fileId);
+      setVoiceFileName(file.name);
+      setShowVoicePreview(true);
+    } catch (err) {
+      setVoiceUploadError(err?.message || 'Failed to upload voice recording');
+    } finally {
+      setUploadingVoice(false);
+      e.target.value = '';
+    }
+  };
+
   const openVerifyModal = async (driver) => {
     setVerifyDriver(driver);
     setShowVerifyForm(false);
     setVerifyNotes('');
+    setVoiceRecordingUrl('');
+    setVoiceFileName('');
+    setVoiceUploadError('');
+    setShowVoicePreview(false);
     setVerifyHistoryLoading(true);
     setVerifyPoliceExpiry(driver.policeVerificationExpiryDate ? driver.policeVerificationExpiryDate.split('T')[0] : '');
     setVerifyPoliceNo(driver.policeVerificationNo || '');
@@ -208,6 +244,7 @@ export default function Driver() {
         entityType: 'DRIVER',
         status,
         notes: verifyNotes,
+        voiceRecordingUrl: voiceRecordingUrl || undefined,
       });
       await fetchDrivers();
       const res = await apiClient.get(`/admin/verification/${verifyDriver.id}/history`);
@@ -217,6 +254,10 @@ export default function Driver() {
       if (updated) setVerifyDriver({ ...updated, activeSubscription: updated.subscriptions?.find(s => s.status === 'ACTIVE') });
       setShowVerifyForm(false);
       setVerifyNotes('');
+      setVoiceRecordingUrl('');
+      setVoiceFileName('');
+      setVoiceUploadError('');
+      setShowVoicePreview(false);
     } catch (e) {
       console.error(e);
     } finally {
@@ -1025,6 +1066,73 @@ export default function Driver() {
               {/* Verify result */}
               {showVerifyForm ? (
                 <div className="space-y-2.5 rounded-xl border border-gray-200 p-3">
+                  {/* Call Voice Recording */}
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-xs font-bold text-gray-800">Call Voice Recording</span>
+                        {voiceRecordingUrl ? (
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                            ✅ Uploaded
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-medium text-gray-500 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded-full">
+                            Not Uploaded
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
+                        {voiceRecordingUrl && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setShowVoicePreview((v) => !v)}
+                              className="text-xs bg-gray-200 text-gray-700 px-2.5 py-1.5 rounded-lg hover:bg-gray-300 transition font-bold"
+                            >
+                              {showVoicePreview ? 'Hide' : 'View'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { setVoiceRecordingUrl(''); setVoiceFileName(''); setVoiceUploadError(''); setShowVoicePreview(false); }}
+                              className="p-1.5 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 rounded-lg transition"
+                              title="Delete Recording"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                              </svg>
+                            </button>
+                          </>
+                        )}
+                        <label className={`inline-flex items-center gap-1.5 text-xs bg-[#0B192C] text-white px-3 py-1.5 rounded-lg hover:bg-[#1E3E62] transition cursor-pointer font-bold shadow-xs ${uploadingVoice ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                          </svg>
+                          <span>{uploadingVoice ? 'Uploading...' : 'Upload New'}</span>
+                          <input
+                            type="file"
+                            accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.amr,.3gp,.webm"
+                            disabled={uploadingVoice}
+                            onChange={handleVoiceUpload}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {voiceRecordingUrl && showVoicePreview && (
+                      <div className="pt-1 space-y-1">
+                        {voiceFileName && (
+                          <p className="text-[11px] font-medium text-gray-500 truncate">{voiceFileName}</p>
+                        )}
+                        <audio controls src={docUrl(voiceRecordingUrl) || voiceRecordingUrl} className="w-full h-8" />
+                      </div>
+                    )}
+                    {voiceUploadError && (
+                      <p className="text-[11px] font-semibold text-red-600">{voiceUploadError}</p>
+                    )}
+                  </div>
+
                   <p className="text-[10px] font-bold uppercase text-gray-500">Mark Verification Result</p>
                   <textarea
                     className="w-full resize-none rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-sm outline-none focus:ring-2 focus:ring-[#0B192C]"
@@ -1063,11 +1171,16 @@ export default function Driver() {
                         <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${r.status === 'PASSED' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                           {r.status}
                         </span>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p className="text-[11px] font-semibold text-gray-700">
                             {new Date(r.verifiedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                           </p>
                           {r.notes && <p className="break-words text-[11px] text-gray-500">{r.notes}</p>}
+                          {r.voiceRecordingUrl && (
+                            <div className="mt-1.5">
+                              <audio controls src={docUrl(r.voiceRecordingUrl) || r.voiceRecordingUrl} className="w-full h-8" />
+                            </div>
+                          )}
                         </div>
                       </div>
                     ))}
