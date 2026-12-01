@@ -1,5 +1,7 @@
 import prisma from '../config/database.js';
 import { derivePlanPricing } from '../utils/planPricing.js';
+import { generatePackageReceiptPdfBuffer } from '../utils/packageReceiptPdf.js';
+import { sendPackageReceiptInternal } from './whatsapp.controller.js';
 
 // Helper function to update expired subscriptions
 const updateExpiredSubscriptions = async (driverId = null) => {
@@ -288,6 +290,31 @@ const attachBillData = async (sub) => {
   return withBill;
 };
 
+const sendPackageReceiptToDriverWhatsApp = async (subWithBill) => {
+  try {
+    const phone = subWithBill?.driver?.phone;
+    if (!phone) return;
+    const pdfBuffer = await generatePackageReceiptPdfBuffer(subWithBill);
+    const billNo = subWithBill.billNumber || `REC-${String(subWithBill.id || '').slice(-4).toUpperCase() || '0001'}`;
+    const paidAmt = Math.round(Number(subWithBill.paidAmount ?? subWithBill.amount ?? 0));
+    const planName = subWithBill.plan?.name || 'Driver Package';
+    const driverName = subWithBill.driver?.name || 'Driver';
+
+    await sendPackageReceiptInternal(
+      phone,
+      {
+        driverName,
+        packageName: planName,
+        billNo,
+        amountPaid: String(paidAmt),
+      },
+      { buffer: pdfBuffer, filename: `${billNo}.pdf` }
+    );
+  } catch (err) {
+    console.error('[Subscription] Failed to send package receipt WhatsApp:', err.message);
+  }
+};
+
 export const purchaseSubscription = async (req, res) => {
   try {
     const { planId, paymentMethod, paidAmount } = req.body;
@@ -348,7 +375,9 @@ export const purchaseSubscription = async (req, res) => {
       },
     });
 
-    res.status(201).json(await attachBillData(subscription));
+    const withBill = await attachBillData(subscription);
+    res.status(201).json(withBill);
+    sendPackageReceiptToDriverWhatsApp(withBill);
   } catch (error) {
     res.status(400).json({ error: error.message });
   }
@@ -791,7 +820,9 @@ export const payRemainingAmount = async (req, res) => {
       }
     });
 
-    res.json({ success: true, subscription: await attachBillData(updated) });
+    const withBill = await attachBillData(updated);
+    res.json({ success: true, subscription: withBill });
+    sendPackageReceiptToDriverWhatsApp(withBill);
   } catch (error) {
     res.status(400).json({ success: false, error: error.message });
   }

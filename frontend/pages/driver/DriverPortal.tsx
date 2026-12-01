@@ -22,6 +22,7 @@ import DocumentViewerModal from '../../components/admin/DocumentViewerModal';
 import ImageCropperModal from '../../components/common/ImageCropperModal';
 import UberLanguageSelector from '../../components/common/UberLanguageSelector';
 import PackageBillModal from '../../components/driver/PackageBillModal';
+import TripReceiptModal from '../../components/driver/TripReceiptModal';
 import { useLanguage } from '../../context/LanguageContext';
 
 const TripTimer = ({ startTime }: { startTime: string }) => {
@@ -104,6 +105,7 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
   const [payRemainingAmount, setPayRemainingAmount] = useState<string>('');
   const [selectedBill, setSelectedBill] = useState<any>(null);
   const [packageBills, setPackageBills] = useState<any[]>([]);
+  const [completedTripReceipt, setCompletedTripReceipt] = useState<any>(null);
   // End-trip OTP state
   const [endingTripId, setEndingTripId] = useState<string | null>(null);
   const [endOtp, setEndOtp] = useState('');
@@ -403,15 +405,13 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
       const result = await tripAPI.completeTrip(endingTrip.id, { finalAmount: endTripFinalAmount, otp: endOtp });
       if (result.success) {
         closeCompleteTrip();
-        const completed = result.trip;
-        const payoutMsg = completed?.driverPayout
-          ? `✓ Trip completed!\n\nYour Payout: ₹${completed.driverPayout.toFixed(0)}\nExcess Amount: ₹${(completed.excessAmount ?? completed.adminCommission ?? 0).toFixed(0)}`
-          : '✓ Trip completed successfully!';
-        setConfirmConfig({ isOpen: true, title: 'Trip Completed', message: payoutMsg, type: 'success', confirmText: 'OK', onConfirm: () => setConfirmConfig(p => ({ ...p, isOpen: false })) });
+        if (result.trip) {
+          setCompletedTripReceipt(result.trip);
+        }
         const driverRes = await tripAPI.getDriverTrips();
         if (driverRes.success) setTrips(driverRes.trips);
         fetchCurrentSubscription();
-    fetchPackageBills();
+        fetchPackageBills();
       } else { alert('Failed: ' + (result.error || 'Invalid OTP')); }
     } catch { alert('Error completing trip. Try again.'); }
     finally { setIsCompletingTrip(false); }
@@ -1059,6 +1059,15 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
                       <div>
                         <p className="text-[10px] text-gray-400 font-bold">{trip.serviceType}</p>
                         {(trip as any).rating && <p className="text-xs font-bold text-yellow-500">{'★'.repeat((trip as any).rating)}</p>}
+                        {trip.status === 'COMPLETED' && (
+                          <button
+                            type="button"
+                            onClick={() => setCompletedTripReceipt(trip)}
+                            className="mt-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0B192C] text-white hover:bg-[#1E3E62] transition"
+                          >
+                            View Receipt
+                          </button>
+                        )}
                       </div>
                       <div className="text-right">
                         <p className="text-[10px] text-gray-400 uppercase font-bold mb-0.5">Final Amount</p>
@@ -2681,6 +2690,13 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
         driverName={driver?.name}
         driverPhone={driver?.phone}
         onClose={() => setSelectedBill(null)}
+      />
+
+      <TripReceiptModal
+        trip={completedTripReceipt}
+        driverName={driver?.name}
+        driverPhone={driver?.phone}
+        onClose={() => setCompletedTripReceipt(null)}
       />
 
       <ConfirmModal {...confirmConfig} onCancel={closeConfirm} />

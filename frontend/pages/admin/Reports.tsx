@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getDriverReports, getCustomerReports, getRevenueReport, getDriverTrips, getCustomerTrips, getAllBookingsReport } from '../../api/reports';
 import { API_BASE_URL } from '../../api/config.js';
+import TripReceiptModal from '../../components/driver/TripReceiptModal';
 
 const Reports: React.FC = () => {
   const [activeReport, setActiveReport] = useState<'DRIVERS' | 'LEADS' | 'CUSTOMERS' | 'REVENUE' | 'OVERDUE VERIFICATION' | 'ALL BOOKINGS'>('ALL BOOKINGS');
@@ -15,6 +16,7 @@ const Reports: React.FC = () => {
   const [tripDetails, setTripDetails] = useState<any>(null);
   const [originalTripDetails, setOriginalTripDetails] = useState<any>(null);
   const [modalFilters, setModalFilters] = useState({ search: '', status: '' });
+  const [receiptTrip, setReceiptTrip] = useState<any>(null);
 
   useEffect(() => {
     fetchReports();
@@ -589,6 +591,18 @@ const Reports: React.FC = () => {
                             <p><span className="font-bold">Duration:</span> {booking.duration || 'N/A'}</p>
                           </div>
 
+                          {booking.status === 'COMPLETED' && (
+                            <div className="mt-3 pt-2.5 border-t border-gray-200 flex justify-end">
+                              <button
+                                type="button"
+                                onClick={() => setReceiptTrip(booking)}
+                                className="px-3 py-1.5 rounded-lg bg-[#0B192C] hover:bg-[#1E3E62] text-white text-xs font-bold transition"
+                              >
+                                View Trip Receipt
+                              </button>
+                            </div>
+                          )}
+
                           {(booking.carFrontPhoto || booking.carBackPhoto) && (
                             <div className="mt-3 pt-3 border-t border-gray-200">
                               <p className="font-bold text-xs mb-2">Trip Photos</p>
@@ -624,6 +638,12 @@ const Reports: React.FC = () => {
           </div>
         </div>
       )}
+      <TripReceiptModal
+        trip={receiptTrip}
+        driverName={selectedEntity?.type === 'driver' ? selectedEntity?.name : receiptTrip?.driver?.name}
+        driverPhone={selectedEntity?.type === 'driver' ? selectedEntity?.phone : receiptTrip?.driver?.phone}
+        onClose={() => setReceiptTrip(null)}
+      />
     </div>
   );
 };

@@ -21,6 +21,7 @@ import { getLocalitiesForCity } from '../../constants/localities';
 import { JOB_TYPES, EXPERIENCE_OPTIONS, REMOTE_OPTIONS } from '../../constants/jobRoles';
 import TermsAndConditions from '../../components/TermsAndConditions';
 import ConfirmModal from '../../components/common/ConfirmModal';
+import TripReceiptModal from '../../components/driver/TripReceiptModal';
 import UberLanguageSelector from '../../components/common/UberLanguageSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { calculateFare, parseDurationToHours, FareBreakdown, calculateOutstationFareByDistance, calculateLocalFareByDistance } from '../../utils/fareCalculator';
@@ -129,6 +130,7 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
     const [activeTab, setActiveTab] = useState<'BOOK' | 'TRIPS' | 'JOBS' | 'PROFILE'>('BOOK');
     const [customer, setCustomer] = useState<Customer>(initialCustomer);
     const [myTrips, setMyTrips] = useState<any[]>([]);
+    const [receiptTrip, setReceiptTrip] = useState<any>(null);
 
     // ── JOBS tab state ──────────────────────────────────────────
     const [myJobs, setMyJobs] = useState<any[]>([]);
@@ -627,15 +629,15 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
         const match = monthlyPricingList.find(p =>
             p.isActive &&
             (p.vehicleType?.toLowerCase() === vType ||
-             (vType === 'hatchback' && p.vehicleType?.toLowerCase() === 'sedan') ||
-             (vType === 'suv' && p.vehicleType?.toLowerCase().includes('suv'))) &&
+                (vType === 'hatchback' && p.vehicleType?.toLowerCase() === 'sedan') ||
+                (vType === 'suv' && p.vehicleType?.toLowerCase().includes('suv'))) &&
             String(p.hoursPerDay).toLowerCase() === hPerDay &&
             (String(p.daysPerWeek) === dPerWeek || String(p.daysPerWeek).includes(dPerWeek))
         ) || monthlyPricingList.find(p =>
             p.isActive &&
             (p.vehicleType?.toLowerCase() === vType ||
-             (vType === 'hatchback' && p.vehicleType?.toLowerCase() === 'sedan') ||
-             (vType === 'suv' && p.vehicleType?.toLowerCase().includes('suv'))) &&
+                (vType === 'hatchback' && p.vehicleType?.toLowerCase() === 'sedan') ||
+                (vType === 'suv' && p.vehicleType?.toLowerCase().includes('suv'))) &&
             String(p.hoursPerDay).toLowerCase() === hPerDay
         ) || monthlyPricingList.find(p =>
             p.isActive &&
@@ -1437,13 +1439,12 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
                                             setShowUsageModal(false);
                                             setTimeout(() => handleEstimateWithValues(option, serviceType === BookingType.OUTSTATION), 50);
                                         }}
-                                        className={`p-3 sm:p-3.5 rounded-2xl flex flex-col items-center justify-center text-center transition-all duration-150 active:scale-95 border ${
-                                            locked
+                                        className={`p-3 sm:p-3.5 rounded-2xl flex flex-col items-center justify-center text-center transition-all duration-150 active:scale-95 border ${locked
                                                 ? 'bg-gray-50 border-gray-200 opacity-50 cursor-not-allowed'
                                                 : isSelected
-                                                ? 'bg-[#F0F7FF] border-2 border-[#0B192C] shadow-xs ring-1 ring-[#0B192C]/15'
-                                                : 'bg-white hover:bg-gray-50 border-gray-200 hover:border-gray-300 shadow-2xs cursor-pointer'
-                                        }`}
+                                                    ? 'bg-[#F0F7FF] border-2 border-[#0B192C] shadow-xs ring-1 ring-[#0B192C]/15'
+                                                    : 'bg-white hover:bg-gray-50 border-gray-200 hover:border-gray-300 shadow-2xs cursor-pointer'
+                                            }`}
                                     >
                                         <div className="flex items-center gap-1.5">
                                             <span className="text-base font-black text-gray-900 tracking-tight">{option}</span>
@@ -1533,11 +1534,10 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
                                                 key={slot.value}
                                                 type="button"
                                                 onClick={() => setFormData({ ...formData, time: slot.value })}
-                                                className={`py-2 px-1 text-center rounded-lg text-xs font-bold transition cursor-pointer ${
-                                                    isTimeSelected
+                                                className={`py-2 px-1 text-center rounded-lg text-xs font-bold transition cursor-pointer ${isTimeSelected
                                                         ? 'bg-[#0B192C] text-white shadow-xs'
                                                         : 'bg-white hover:bg-gray-200/70 text-gray-700 border border-gray-200/50'
-                                                }`}
+                                                    }`}
                                             >
                                                 {slot.label}
                                             </button>
@@ -1581,11 +1581,10 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
                                                     key={slot.value}
                                                     type="button"
                                                     onClick={() => setFormData({ ...formData, returnTime: slot.value })}
-                                                    className={`py-2 px-1 text-center rounded-lg text-xs font-bold transition cursor-pointer ${
-                                                        isReturnSelected
+                                                    className={`py-2 px-1 text-center rounded-lg text-xs font-bold transition cursor-pointer ${isReturnSelected
                                                             ? 'bg-[#0B192C] text-white shadow-xs'
                                                             : 'bg-white hover:bg-gray-200/70 text-gray-700 border border-gray-200/50'
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {slot.label}
                                                 </button>
@@ -1910,11 +1909,10 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
             )}
 
             {/* Floating Panel - Full page initially; switches to 30% Google Map + 70% Sheet on Mobile once location is searched */}
-            <div className={`absolute inset-x-0 bottom-0 ${
-                activeTab === 'BOOK' && formData.pickup && formData.drop
+            <div className={`absolute inset-x-0 bottom-0 ${activeTab === 'BOOK' && formData.pickup && formData.drop
                     ? (isMobileSheetExpanded ? 'h-[90vh] max-h-[90vh] rounded-t-3xl border-t border-gray-200' : 'h-[70vh] max-h-[70vh] rounded-t-3xl border-t border-gray-200')
                     : 'h-full inset-0 rounded-none'
-            } shadow-2xl md:border-t-0 md:relative md:top-4 md:left-4 md:w-[380px] md:h-auto md:max-h-[calc(100vh-120px)] bg-white md:rounded-2xl shadow-floating flex flex-col z-10 overflow-hidden transition-all duration-300 ease-out`}>
+                } shadow-2xl md:border-t-0 md:relative md:top-4 md:left-4 md:w-[380px] md:h-auto md:max-h-[calc(100vh-120px)] bg-white md:rounded-2xl shadow-floating flex flex-col z-10 overflow-hidden transition-all duration-300 ease-out`}>
 
                 {/* Mobile Bottom Sheet Pull Bar - Shown only when 30/70 sheet is active */}
                 {activeTab === 'BOOK' && formData.pickup && formData.drop && (
@@ -3053,21 +3051,20 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
                                                         </span>
                                                     )}
                                                 </div>
-                                                <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-black tracking-wide shrink-0 ${
-                                                    booking.cancellationRequested ? 'bg-yellow-100 text-yellow-800' :
-                                                    booking.status === 'COMPLETED' ? 'bg-gray-100 text-gray-600' :
-                                                    (booking.status === 'CONFIRMED' && hasDriver) ? 'bg-green-100 text-green-800' :
-                                                    booking.status === 'CONFIRMED' ? 'bg-blue-100 text-blue-800' :
-                                                    booking.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
-                                                    booking.status === 'CANCELLED' ? 'bg-red-100 text-red-800' :
-                                                    booking.status === 'ONGOING' ? 'bg-emerald-100 text-emerald-800' :
-                                                    'bg-gray-100 text-gray-600'
-                                                }`}>
+                                                <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-black tracking-wide shrink-0 ${booking.cancellationRequested ? 'bg-yellow-100 text-yellow-800' :
+                                                        booking.status === 'COMPLETED' ? 'bg-gray-100 text-gray-600' :
+                                                            (booking.status === 'CONFIRMED' && hasDriver) ? 'bg-green-100 text-green-800' :
+                                                                booking.status === 'CONFIRMED' ? 'bg-blue-100 text-blue-800' :
+                                                                    booking.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
+                                                                        booking.status === 'CANCELLED' ? 'bg-red-100 text-red-800' :
+                                                                            booking.status === 'ONGOING' ? 'bg-emerald-100 text-emerald-800' :
+                                                                                'bg-gray-100 text-gray-600'
+                                                    }`}>
                                                     {booking.cancellationRequested ? 'CANCEL PENDING' :
-                                                     booking.status === 'CANCELLED' ? 'CANCELLED' :
-                                                     booking.status === 'COMPLETED' ? 'COMPLETED' :
-                                                     (booking.status === 'CONFIRMED' && hasDriver) ? 'DRIVER ALLOCATED' :
-                                                     booking.status}
+                                                        booking.status === 'CANCELLED' ? 'CANCELLED' :
+                                                            booking.status === 'COMPLETED' ? 'COMPLETED' :
+                                                                (booking.status === 'CONFIRMED' && hasDriver) ? 'DRIVER ALLOCATED' :
+                                                                    booking.status}
                                                 </span>
                                             </div>
 
@@ -3217,9 +3214,18 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
                                                     </p>
                                                 )}
                                                 {booking.status === 'COMPLETED' && (
-                                                    <p className="text-[11px] text-gray-500 font-semibold flex items-center gap-1">
-                                                        <span>✓ Trip completed</span>
-                                                    </p>
+                                                    <>
+                                                        <p className="text-[11px] text-gray-500 font-semibold flex items-center gap-1">
+                                                            <span>✓ Trip completed</span>
+                                                        </p>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setReceiptTrip(booking)}
+                                                            className="ml-auto text-[11px] font-bold px-3 py-1 rounded-lg bg-[#0B192C] hover:bg-[#1E3E62] text-white transition cursor-pointer"
+                                                        >
+                                                            View Receipt
+                                                        </button>
+                                                    </>
                                                 )}
                                                 {booking.cancellationRequested && (
                                                     <p className="text-[11px] text-yellow-600 font-semibold flex items-center gap-1">
@@ -3372,7 +3378,17 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
                                             )}
                                             {/* Rating UI for Completed Trips */}
                                             {trip.status === 'COMPLETED' && (
-                                                <div className="mt-3 pt-3 border-t border-gray-100">
+                                                <div className="mt-3 pt-3 border-t border-gray-100 space-y-2.5">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="text-[11px] text-gray-500 font-semibold">✓ Trip completed</span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setReceiptTrip(trip)}
+                                                            className="text-[11px] font-bold px-3 py-1 rounded-lg bg-[#0B192C] hover:bg-[#1E3E62] text-white transition cursor-pointer"
+                                                        >
+                                                            View Receipt
+                                                        </button>
+                                                    </div>
                                                     {trip.rating ? (
                                                         <div className="flex items-center gap-1 text-yellow-500 font-bold text-sm">
                                                             <span>Your Rating:</span>
@@ -3768,162 +3784,162 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
                             ) : (
                                 <div className="space-y-3">
                                     {myJobs.map(job => {
-                                    const isActive = job.status === 'ACTIVE';
-                                    const statusMeta = JOB_STATUS_META[job.status] || {
-                                        label: job.status || 'UNKNOWN',
-                                        pill: 'bg-gray-100 text-gray-600',
-                                        dot: 'bg-gray-400',
-                                        note: '',
-                                        noteClass: 'bg-gray-50 border-gray-200 text-gray-600',
-                                    };
-                                    const dateLabel = new Date(job.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-                                    const salary = job.salaryMin && job.salaryMax
-                                        ? `₹${job.salaryMin} – ₹${job.salaryMax}`
-                                        : job.salaryMin ? `From ₹${job.salaryMin}`
-                                            : job.salaryMax ? `Up to ₹${job.salaryMax}` : '';
-                                    const experience = (job.experienceMin > 0 || job.experienceMax > 0)
-                                        ? `${job.experienceMin || 0}${job.experienceMax ? `–${job.experienceMax}` : '+'} yrs`
-                                        : 'Fresher';
-                                    const description = (job.description || '').trim();
-                                    // Ignore junk entries such as the literal string "null"
-                                    const localities: string[] = (job.localities || [])
-                                        .filter((l: string) => l && l.trim() && l.trim().toLowerCase() !== 'null');
-                                    // Job type gets its own badge, so keep it out of the subtitle
-                                    const subtitle = [job.company, job.city].filter(Boolean).join(' · ');
-                                    const isExpanded = expandedJobId === job.id;
+                                        const isActive = job.status === 'ACTIVE';
+                                        const statusMeta = JOB_STATUS_META[job.status] || {
+                                            label: job.status || 'UNKNOWN',
+                                            pill: 'bg-gray-100 text-gray-600',
+                                            dot: 'bg-gray-400',
+                                            note: '',
+                                            noteClass: 'bg-gray-50 border-gray-200 text-gray-600',
+                                        };
+                                        const dateLabel = new Date(job.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                                        const salary = job.salaryMin && job.salaryMax
+                                            ? `₹${job.salaryMin} – ₹${job.salaryMax}`
+                                            : job.salaryMin ? `From ₹${job.salaryMin}`
+                                                : job.salaryMax ? `Up to ₹${job.salaryMax}` : '';
+                                        const experience = (job.experienceMin > 0 || job.experienceMax > 0)
+                                            ? `${job.experienceMin || 0}${job.experienceMax ? `–${job.experienceMax}` : '+'} yrs`
+                                            : 'Fresher';
+                                        const description = (job.description || '').trim();
+                                        // Ignore junk entries such as the literal string "null"
+                                        const localities: string[] = (job.localities || [])
+                                            .filter((l: string) => l && l.trim() && l.trim().toLowerCase() !== 'null');
+                                        // Job type gets its own badge, so keep it out of the subtitle
+                                        const subtitle = [job.company, job.city].filter(Boolean).join(' · ');
+                                        const isExpanded = expandedJobId === job.id;
 
-                                    return (
-                                        <div key={job.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden transition hover:border-gray-300">
-                                            {/* Status + date */}
-                                            <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-gray-100">
-                                                <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusMeta.pill}`}>
-                                                    <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dot}`} />
-                                                    {statusMeta.label}
-                                                </span>
-                                                <span className="whitespace-nowrap text-[11px] font-semibold text-gray-400">{dateLabel}</span>
-                                            </div>
-
-                                            {statusMeta.note && (
-                                                <div className={`mx-4 mt-3 rounded-xl border px-3 py-2 text-[11px] font-semibold ${statusMeta.noteClass}`}>
-                                                    {statusMeta.note}
+                                        return (
+                                            <div key={job.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden transition hover:border-gray-300">
+                                                {/* Status + date */}
+                                                <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-gray-100">
+                                                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusMeta.pill}`}>
+                                                        <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dot}`} />
+                                                        {statusMeta.label}
+                                                    </span>
+                                                    <span className="whitespace-nowrap text-[11px] font-semibold text-gray-400">{dateLabel}</span>
                                                 </div>
-                                            )}
 
-                                            {/* Logo tile + title */}
-                                            <div className="flex items-start gap-3 px-4 pt-3.5">
-                                                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0B192C] text-white">
-                                                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                                    </svg>
-                                                </span>
-                                                <div className="min-w-0 flex-1">
-                                                    <h4 className="line-clamp-2 break-words text-[15px] font-bold leading-snug text-gray-900">{job.title}</h4>
-                                                    {subtitle && <p className="mt-0.5 truncate text-xs font-medium text-gray-500">{subtitle}</p>}
-                                                </div>
-                                            </div>
+                                                {statusMeta.note && (
+                                                    <div className={`mx-4 mt-3 rounded-xl border px-3 py-2 text-[11px] font-semibold ${statusMeta.noteClass}`}>
+                                                        {statusMeta.note}
+                                                    </div>
+                                                )}
 
-                                            {/* Key facts */}
-                                            <div className="mx-4 mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-gray-100 bg-gray-100">
-                                                <div className="min-w-0 bg-white px-3 py-2">
-                                                    <p className="text-[9px] font-bold uppercase tracking-wide text-gray-400">Salary</p>
-                                                    <p className="mt-0.5 break-words text-[13px] font-bold text-gray-900">{salary ? `${salary}/mo` : 'Not disclosed'}</p>
-                                                </div>
-                                                <div className="min-w-0 bg-white px-3 py-2">
-                                                    <p className="text-[9px] font-bold uppercase tracking-wide text-gray-400">Experience</p>
-                                                    <p className="mt-0.5 break-words text-[13px] font-bold text-gray-900">{experience}</p>
-                                                </div>
-                                            </div>
-
-                                            {/* Role / category / type / remote */}
-                                            {(job.role || (job.category && job.category !== 'Other') || job.jobType || job.remoteWork) && (
-                                                <div className="flex flex-wrap gap-1.5 px-4 pt-3">
-                                                    {job.role && <span className="break-words rounded-md bg-gray-900 px-2 py-1 text-[10px] font-bold text-white">{job.role}</span>}
-                                                    {job.category && job.category !== 'Other' && <span className="break-words rounded-md bg-gray-100 px-2 py-1 text-[10px] font-bold text-gray-600">{job.category}</span>}
-                                                    {job.jobType && <span className={`rounded-md px-2 py-1 text-[10px] font-bold ${JOBTYPE_COLORS[job.jobType] || 'bg-gray-100 text-gray-600'}`}>{job.jobType}</span>}
-                                                    {job.remoteWork && <span className="rounded-md bg-cyan-50 px-2 py-1 text-[10px] font-bold text-cyan-700">Remote: {job.remoteWork}</span>}
-                                                </div>
-                                            )}
-
-                                            {/* Description — short preview, full formatted text when expanded */}
-                                            {description && (
-                                                isExpanded ? (
-                                                    <FormattedJobDescription text={description} className="px-4 pt-3 text-xs" />
-                                                ) : (
-                                                    <p className="break-words px-4 pt-3 text-xs leading-relaxed text-gray-600 line-clamp-2">
-                                                        {description.replace(/\*\*/g, '')}
-                                                    </p>
-                                                )
-                                            )}
-
-                                            {/* Extra details — hidden until "More details" is tapped */}
-                                            {isExpanded && (
-                                                <div className="space-y-2.5 px-4 pt-3">
-                                                    {localities.length > 0 && (
-                                                        <div>
-                                                            <p className="mb-1 text-[9px] font-bold uppercase tracking-wide text-gray-400">Localities</p>
-                                                            <div className="flex flex-wrap gap-1">
-                                                                {localities.map(l => (
-                                                                    <span key={l} className="break-words rounded-md border border-gray-100 bg-gray-50 px-1.5 py-0.5 text-[9px] font-bold text-gray-500">{l}</span>
-                                                                ))}
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                                    <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
-                                                        <p className="mb-1.5 text-[9px] font-bold uppercase tracking-wide text-gray-400">Contact</p>
-                                                        <p className="flex items-center justify-between gap-2 text-[11px]">
-                                                            <span className="font-bold text-gray-700">Phone</span>
-                                                            <span className="font-semibold tabular-nums text-gray-900">+91 {job.contactPhone}</span>
-                                                        </p>
-                                                        <p className="mt-0.5 flex items-center justify-between gap-2 text-[11px]">
-                                                            <span className="font-bold text-gray-700">WhatsApp</span>
-                                                            <span className="font-semibold tabular-nums text-gray-900">+91 {job.whatsappNumber || job.contactPhone}</span>
-                                                        </p>
-                                                        {job.alternateMobile && (
-                                                            <p className="mt-0.5 flex items-center justify-between gap-2 text-[11px]">
-                                                                <span className="font-bold text-gray-700">Alternate</span>
-                                                                <span className="font-semibold tabular-nums text-gray-900">+91 {job.alternateMobile}</span>
-                                                            </p>
-                                                        )}
-                                                        {!job.showContact && (
-                                                            <p className="mt-1.5 text-[9px] font-bold uppercase tracking-wide text-gray-400">Hidden from candidates</p>
-                                                        )}
+                                                {/* Logo tile + title */}
+                                                <div className="flex items-start gap-3 px-4 pt-3.5">
+                                                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0B192C] text-white">
+                                                        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                                        </svg>
+                                                    </span>
+                                                    <div className="min-w-0 flex-1">
+                                                        <h4 className="line-clamp-2 break-words text-[15px] font-bold leading-snug text-gray-900">{job.title}</h4>
+                                                        {subtitle && <p className="mt-0.5 truncate text-xs font-medium text-gray-500">{subtitle}</p>}
                                                     </div>
                                                 </div>
-                                            )}
 
-                                            {/* More / Less + close action */}
-                                            <div className="mt-3 flex items-center justify-between gap-2 border-t border-gray-100 bg-gray-50/60 px-4 py-2">
-                                                <button
-                                                    onClick={() => setExpandedJobId(isExpanded ? null : job.id)}
-                                                    className="rounded-lg px-2 py-1 text-[11px] font-bold text-gray-500 transition hover:bg-white hover:text-[#0B192C]"
-                                                >
-                                                    {isExpanded ? '▲ Less' : '▼ More details'}
-                                                </button>
-                                                {isActive && (
-                                                    <button
-                                                        onClick={() => {
-                                                            setConfirmConfig({
-                                                                isOpen: true,
-                                                                title: 'Close Job?',
-                                                                message: `Candidates will stop seeing this posting and it will be marked CLOSED. You can't reopen it from your account.`,
-                                                                type: 'danger',
-                                                                confirmText: 'Close Job',
-                                                                onConfirm: () => {
-                                                                    closeConfirm();
-                                                                    handleCloseJob(job.id);
-                                                                }
-                                                            });
-                                                        }}
-                                                        className="shrink-0 rounded-lg border border-red-100 bg-white px-3 py-1.5 text-[11px] font-bold text-red-600 transition hover:bg-red-50"
-                                                    >
-                                                        Close Job
-                                                    </button>
+                                                {/* Key facts */}
+                                                <div className="mx-4 mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-gray-100 bg-gray-100">
+                                                    <div className="min-w-0 bg-white px-3 py-2">
+                                                        <p className="text-[9px] font-bold uppercase tracking-wide text-gray-400">Salary</p>
+                                                        <p className="mt-0.5 break-words text-[13px] font-bold text-gray-900">{salary ? `${salary}/mo` : 'Not disclosed'}</p>
+                                                    </div>
+                                                    <div className="min-w-0 bg-white px-3 py-2">
+                                                        <p className="text-[9px] font-bold uppercase tracking-wide text-gray-400">Experience</p>
+                                                        <p className="mt-0.5 break-words text-[13px] font-bold text-gray-900">{experience}</p>
+                                                    </div>
+                                                </div>
+
+                                                {/* Role / category / type / remote */}
+                                                {(job.role || (job.category && job.category !== 'Other') || job.jobType || job.remoteWork) && (
+                                                    <div className="flex flex-wrap gap-1.5 px-4 pt-3">
+                                                        {job.role && <span className="break-words rounded-md bg-gray-900 px-2 py-1 text-[10px] font-bold text-white">{job.role}</span>}
+                                                        {job.category && job.category !== 'Other' && <span className="break-words rounded-md bg-gray-100 px-2 py-1 text-[10px] font-bold text-gray-600">{job.category}</span>}
+                                                        {job.jobType && <span className={`rounded-md px-2 py-1 text-[10px] font-bold ${JOBTYPE_COLORS[job.jobType] || 'bg-gray-100 text-gray-600'}`}>{job.jobType}</span>}
+                                                        {job.remoteWork && <span className="rounded-md bg-cyan-50 px-2 py-1 text-[10px] font-bold text-cyan-700">Remote: {job.remoteWork}</span>}
+                                                    </div>
                                                 )}
+
+                                                {/* Description — short preview, full formatted text when expanded */}
+                                                {description && (
+                                                    isExpanded ? (
+                                                        <FormattedJobDescription text={description} className="px-4 pt-3 text-xs" />
+                                                    ) : (
+                                                        <p className="break-words px-4 pt-3 text-xs leading-relaxed text-gray-600 line-clamp-2">
+                                                            {description.replace(/\*\*/g, '')}
+                                                        </p>
+                                                    )
+                                                )}
+
+                                                {/* Extra details — hidden until "More details" is tapped */}
+                                                {isExpanded && (
+                                                    <div className="space-y-2.5 px-4 pt-3">
+                                                        {localities.length > 0 && (
+                                                            <div>
+                                                                <p className="mb-1 text-[9px] font-bold uppercase tracking-wide text-gray-400">Localities</p>
+                                                                <div className="flex flex-wrap gap-1">
+                                                                    {localities.map(l => (
+                                                                        <span key={l} className="break-words rounded-md border border-gray-100 bg-gray-50 px-1.5 py-0.5 text-[9px] font-bold text-gray-500">{l}</span>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                        <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
+                                                            <p className="mb-1.5 text-[9px] font-bold uppercase tracking-wide text-gray-400">Contact</p>
+                                                            <p className="flex items-center justify-between gap-2 text-[11px]">
+                                                                <span className="font-bold text-gray-700">Phone</span>
+                                                                <span className="font-semibold tabular-nums text-gray-900">+91 {job.contactPhone}</span>
+                                                            </p>
+                                                            <p className="mt-0.5 flex items-center justify-between gap-2 text-[11px]">
+                                                                <span className="font-bold text-gray-700">WhatsApp</span>
+                                                                <span className="font-semibold tabular-nums text-gray-900">+91 {job.whatsappNumber || job.contactPhone}</span>
+                                                            </p>
+                                                            {job.alternateMobile && (
+                                                                <p className="mt-0.5 flex items-center justify-between gap-2 text-[11px]">
+                                                                    <span className="font-bold text-gray-700">Alternate</span>
+                                                                    <span className="font-semibold tabular-nums text-gray-900">+91 {job.alternateMobile}</span>
+                                                                </p>
+                                                            )}
+                                                            {!job.showContact && (
+                                                                <p className="mt-1.5 text-[9px] font-bold uppercase tracking-wide text-gray-400">Hidden from candidates</p>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* More / Less + close action */}
+                                                <div className="mt-3 flex items-center justify-between gap-2 border-t border-gray-100 bg-gray-50/60 px-4 py-2">
+                                                    <button
+                                                        onClick={() => setExpandedJobId(isExpanded ? null : job.id)}
+                                                        className="rounded-lg px-2 py-1 text-[11px] font-bold text-gray-500 transition hover:bg-white hover:text-[#0B192C]"
+                                                    >
+                                                        {isExpanded ? '▲ Less' : '▼ More details'}
+                                                    </button>
+                                                    {isActive && (
+                                                        <button
+                                                            onClick={() => {
+                                                                setConfirmConfig({
+                                                                    isOpen: true,
+                                                                    title: 'Close Job?',
+                                                                    message: `Candidates will stop seeing this posting and it will be marked CLOSED. You can't reopen it from your account.`,
+                                                                    type: 'danger',
+                                                                    confirmText: 'Close Job',
+                                                                    onConfirm: () => {
+                                                                        closeConfirm();
+                                                                        handleCloseJob(job.id);
+                                                                    }
+                                                                });
+                                                            }}
+                                                            className="shrink-0 rounded-lg border border-red-100 bg-white px-3 py-1.5 text-[11px] font-bold text-red-600 transition hover:bg-red-50"
+                                                        >
+                                                            Close Job
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
+                                        );
+                                    })}
+                                </div>
                             )
                         )}
                     </div>
@@ -4593,6 +4609,14 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
                 customer={customer}
                 activeTrip={sosTargetTrip}
                 allTrips={myTrips}
+            />
+
+            <TripReceiptModal
+                trip={receiptTrip}
+                customerName={customer?.name}
+                customerPhone={customer?.phone}
+                hideDriverPayout={true}
+                onClose={() => setReceiptTrip(null)}
             />
 
             <ConfirmModal {...confirmConfig} onCancel={closeConfirm} />

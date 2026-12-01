@@ -1,6 +1,7 @@
 import prisma from '../config/database.js';
-import { sendTripCompletedInternal } from './whatsapp.controller.js';
+import { sendTripCompletedInternal, sendTripReceiptPdfWhatsApp } from './whatsapp.controller.js';
 import { computeRideSplit } from '../utils/planPricing.js';
+import { generateTripReceiptPdfBuffer } from '../utils/tripReceiptPdf.js';
 
 // Customer creates a trip
 export const createTrip = async (req, res) => {
@@ -348,18 +349,39 @@ export const completeTrip = async (req, res) => {
 
     res.json({ success: true, trip });
 
-    // Send WhatsApp notification in the background
+    // Send WhatsApp completion notification automatically to Customer and Driver/Lead
     try {
-      if (booking.customer && booking.customer.phone) {
-        const whatsappParams = {
-          customerName: booking.customer.name,
-          pickup: booking.pickupLocation,
-          destination: booking.dropLocation,
-          amount: (booking.finalAmount || booking.estimateAmount || 0).toString()
-        };
+      const whatsappParams = {
+        customerName: booking.customer?.name || 'Customer',
+        pickup: booking.pickupLocation || 'Pickup',
+        destination: booking.dropLocation || 'Drop',
+        amount: String(booking.finalAmount || booking.estimateAmount || 0)
+      };
 
-        console.log('[TripController] Sending WhatsApp completion notification for booking:', booking.id);
-        await sendTripCompletedInternal(booking.customer.phone, whatsappParams);
+      const recipients = [];
+      const customerWa = booking.customer?.whatsappNumber || booking.customer?.phone;
+      if (customerWa) recipients.push({ role: 'customer', phone: customerWa });
+
+      const partnerPhone = booking.driver?.phone || booking.lead?.phone;
+      if (partnerPhone && partnerPhone !== customerWa) {
+        recipients.push({ role: isLead ? 'lead' : 'driver', phone: partnerPhone });
+      }
+
+      if (recipients.length > 0) {
+        console.log('[TripController] Sending automatic WhatsApp trip_completed notifications:', recipients);
+        let pdfBuffer = null;
+        try {
+          pdfBuffer = await generateTripReceiptPdfBuffer(booking);
+        } catch (pdfErr) {
+          console.error('[TripController] PDF generation error:', pdfErr.message);
+        }
+
+        const receiptNo = booking.bookingNo || `TRIP-${String(booking.id || '').slice(-4).toUpperCase() || '0001'}`;
+        const receiptPdf = pdfBuffer ? { buffer: pdfBuffer, filename: `${receiptNo}.pdf` } : null;
+
+        await Promise.allSettled(
+          recipients.map((r) => sendTripCompletedInternal(r.phone, whatsappParams, receiptPdf))
+        );
       }
     } catch (whatsappError) {
       console.error('[TripController] Failed to send WhatsApp completion notification:', whatsappError.message);
