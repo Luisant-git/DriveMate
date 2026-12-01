@@ -187,20 +187,36 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
       ctx.fillStyle = '#0B192C';
       ctx.fillRect(10, 82, width - 20, 24);
 
-      // Optional Logo
+      // Optional SNP Logo (wide car logo — preserve aspect ratio)
+      let titleX = 32;
       try {
         const logo = new Image();
         logo.crossOrigin = 'anonymous';
         await new Promise<void>((resolve) => {
           logo.onload = () => resolve();
           logo.onerror = () => resolve();
-          logo.src = `${window.location.origin}/snp-logo.png`;
+          logo.src = `${window.location.origin}/snp-receipt-logo.png`;
         });
         if (logo.complete && logo.naturalWidth > 0) {
+          const boxW = 104;
+          const boxH = 44;
           ctx.fillStyle = '#ffffff';
-          drawRoundedRect(ctx, 32, 32, 48, 48, 8);
+          drawRoundedRect(ctx, 32, 34, boxW, boxH, 8);
           ctx.fill();
-          ctx.drawImage(logo, 37, 37, 38, 38);
+          const pad = 4;
+          const maxW = boxW - pad * 2;
+          const maxH = boxH - pad * 2;
+          const ratio = Math.min(maxW / logo.naturalWidth, maxH / logo.naturalHeight);
+          const drawW = logo.naturalWidth * ratio;
+          const drawH = logo.naturalHeight * ratio;
+          ctx.drawImage(
+            logo,
+            32 + (boxW - drawW) / 2,
+            34 + (boxH - drawH) / 2,
+            drawW,
+            drawH
+          );
+          titleX = 148;
         }
       } catch {
         // Ignore logo load failure
@@ -209,10 +225,10 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
       // Brand Title
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 22px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('DriveMate', 94, 54);
+      ctx.fillText('SNP', titleX, 54);
       ctx.fillStyle = '#93c5fd';
       ctx.font = '700 11px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('OFFICIAL PAYMENT RECEIPT', 94, 74);
+      ctx.fillText('OFFICIAL PAYMENT RECEIPT', titleX, 74);
 
       // Receipt No & Date (top right)
       ctx.textAlign = 'right';
@@ -401,7 +417,7 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
       ctx.font = '500 11px "Segoe UI", Arial, sans-serif';
       ctx.fillText('Computer-generated receipt. No physical signature required.', 34, footerY);
       ctx.textAlign = 'right';
-      ctx.fillText('Thank you for driving with DriveMate!', width - 34, footerY);
+      ctx.fillText('Thank you for driving with SNP!', width - 34, footerY);
 
       // Encode canvas as JPEG and wrap into an A4 half-page PDF
       const jpegBlob = await new Promise<Blob | null>((resolve) =>
@@ -438,11 +454,20 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
         {/* Navy Receipt Header */}
         <div className="bg-[#0B192C] text-white px-5 py-5 relative">
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">
-                DriveMate · Package Receipt
-              </p>
-              <h2 className="text-lg font-black tracking-tight mt-0.5">{planName}</h2>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="bg-white rounded-lg px-2 py-1 flex-shrink-0">
+                <img
+                  src="/snp-receipt-logo.png"
+                  alt="SNP"
+                  className="h-7 w-auto object-contain"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">
+                  SNP · Package Receipt
+                </p>
+                <h2 className="text-lg font-black tracking-tight mt-0.5 truncate">{planName}</h2>
+              </div>
             </div>
             <span
               className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${statusBadge.classes}`}
