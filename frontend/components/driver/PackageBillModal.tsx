@@ -200,23 +200,17 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
         if (logo.complete && logo.naturalWidth > 0) {
           const boxW = 104;
           const boxH = 44;
-          ctx.fillStyle = '#ffffff';
-          drawRoundedRect(ctx, 32, 34, boxW, boxH, 8);
-          ctx.fill();
-          const pad = 4;
-          const maxW = boxW - pad * 2;
-          const maxH = boxH - pad * 2;
-          const ratio = Math.min(maxW / logo.naturalWidth, maxH / logo.naturalHeight);
+          const ratio = Math.min(boxW / logo.naturalWidth, boxH / logo.naturalHeight);
           const drawW = logo.naturalWidth * ratio;
           const drawH = logo.naturalHeight * ratio;
           ctx.drawImage(
             logo,
-            32 + (boxW - drawW) / 2,
+            32,
             34 + (boxH - drawH) / 2,
             drawW,
             drawH
           );
-          titleX = 148;
+          titleX = 32 + drawW + 14;
         }
       } catch {
         // Ignore logo load failure
@@ -455,13 +449,11 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
         <div className="bg-[#0B192C] text-white px-5 py-5 relative">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="bg-white rounded-lg px-2 py-1 flex-shrink-0">
-                <img
-                  src="/snp-receipt-logo.png"
-                  alt="SNP"
-                  className="h-7 w-auto object-contain"
-                />
-              </div>
+              <img
+                src="/snp-receipt-logo.png"
+                alt="SNP"
+                className="h-8 w-auto object-contain flex-shrink-0"
+              />
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">
                   SNP · Package Receipt
