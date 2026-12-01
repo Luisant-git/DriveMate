@@ -1,7 +1,7 @@
 import prisma from '../config/database.js';
 import { sendTripCompletedInternal, sendTripReceiptPdfWhatsApp } from './whatsapp.controller.js';
 import { computeRideSplit } from '../utils/planPricing.js';
-import { generateTripReceiptPdfBuffer } from '../utils/tripReceiptPdf.js';
+import { generateTripReceiptPdfBuffer, attachTripReceiptNumbers, attachTripReceiptNumber } from '../utils/tripReceiptPdf.js';
 
 // Customer creates a trip
 export const createTrip = async (req, res) => {
@@ -107,7 +107,7 @@ export const getDriverTrips = async (req, res) => {
       };
     });
 
-    res.json({ success: true, trips });
+    res.json({ success: true, trips: await attachTripReceiptNumbers(trips) });
   } catch (error) {
     console.error('getDriverTrips error:', error);
     res.status(500).json({ success: false, error: error.message });
@@ -127,7 +127,7 @@ export const getCustomerTrips = async (req, res) => {
       orderBy: { startDate: 'desc' },
     });
 
-    res.json({ success: true, trips });
+    res.json({ success: true, trips: await attachTripReceiptNumbers(trips) });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -347,7 +347,8 @@ export const completeTrip = async (req, res) => {
       extraPerHourRate: booking.extraPerHourRate,
     };
 
-    res.json({ success: true, trip });
+    const tripWithReceipt = await attachTripReceiptNumber(trip);
+    res.json({ success: true, trip: tripWithReceipt });
 
     // Send WhatsApp completion notification automatically to Customer and Driver/Lead
     try {
@@ -371,12 +372,12 @@ export const completeTrip = async (req, res) => {
         console.log('[TripController] Sending automatic WhatsApp trip_completed notifications:', recipients);
         let pdfBuffer = null;
         try {
-          pdfBuffer = await generateTripReceiptPdfBuffer(booking);
+          pdfBuffer = await generateTripReceiptPdfBuffer({ ...booking, receiptNumber: tripWithReceipt.receiptNumber });
         } catch (pdfErr) {
           console.error('[TripController] PDF generation error:', pdfErr.message);
         }
 
-        const receiptNo = booking.bookingNo || `TRIP-${String(booking.id || '').slice(-4).toUpperCase() || '0001'}`;
+        const receiptNo = tripWithReceipt.receiptNumber || booking.bookingNo || `TRIP-${String(booking.id || '').slice(-4).toUpperCase() || '0001'}`;
         const receiptPdf = pdfBuffer ? { buffer: pdfBuffer, filename: `${receiptNo}.pdf` } : null;
 
         await Promise.allSettled(
@@ -646,7 +647,7 @@ export const getUpcomingTrips = async (req, res) => {
       include: { customer: true, driver: true },
       orderBy: { startDate: 'asc' },
     });
-    res.json({ success: true, trips });
+    res.json({ success: true, trips: await attachTripReceiptNumbers(trips) });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -659,7 +660,7 @@ export const getCompletedTrips = async (req, res) => {
       include: { customer: true, driver: true },
       orderBy: { completedAt: 'desc' },
     });
-    res.json({ success: true, trips });
+    res.json({ success: true, trips: await attachTripReceiptNumbers(trips) });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }

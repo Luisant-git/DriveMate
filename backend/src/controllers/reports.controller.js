@@ -1,4 +1,5 @@
 import prisma from '../config/database.js';
+import { attachTripReceiptNumbers } from '../utils/tripReceiptPdf.js';
 
 export const getDriverReports = async (req, res) => {
   try {
@@ -356,7 +357,7 @@ export const getDriverTrips = async (req, res) => {
     }));
 
     res.json({ success: true, data: { 
-      bookings: mapTrips(bookings), 
+      bookings: await attachTripReceiptNumbers(mapTrips(bookings)), 
       trips: mapTrips(trips), 
       rides: mapTrips(rides) 
     } });
@@ -395,7 +396,7 @@ export const getCustomerTrips = async (req, res) => {
     }));
 
     res.json({ success: true, data: { 
-      bookings: mapTrips(bookings), 
+      bookings: await attachTripReceiptNumbers(mapTrips(bookings)), 
       trips: mapTrips(trips), 
       rides: mapTrips(rides) 
     } });

@@ -2,11 +2,37 @@ import PDFDocument from 'pdfkit';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import prisma from '../config/database.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+export const formatTripReceiptNumber = (seq) => `TRIP-${String(seq).padStart(4, '0')}`;
+
+export const attachTripReceiptNumbers = async (items) => {
+  if (!items || items.length === 0) return [];
+  const allIds = await prisma.booking.findMany({
+    select: { id: true },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
+  const indexMap = new Map(allIds.map((row, idx) => [row.id, idx + 1]));
+  return items.map((item) => {
+    const seq = indexMap.get(item.id);
+    return {
+      ...item,
+      receiptNumber: seq ? formatTripReceiptNumber(seq) : (item.receiptNumber || item.bookingNo || `TRIP-${String(item.id || '').slice(-4).toUpperCase() || '0001'}`),
+    };
+  });
+};
+
+export const attachTripReceiptNumber = async (item) => {
+  if (!item) return item;
+  const [withReceipt] = await attachTripReceiptNumbers([item]);
+  return withReceipt;
+};
+
 const formatReceiptNo = (booking) => {
+  if (booking?.receiptNumber) return booking.receiptNumber;
   if (booking?.bookingNo) return booking.bookingNo;
   const suffix = (booking?.id || '').slice(-4).toUpperCase() || '0001';
   return `TRIP-${suffix}`;

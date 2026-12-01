@@ -11,6 +11,7 @@ interface TripReceiptModalProps {
 }
 
 const formatTripReceiptNo = (trip: any): string => {
+  if (trip?.receiptNumber) return trip.receiptNumber;
   if (trip?.bookingNo) return trip.bookingNo;
   const suffix = (trip?.id || '').slice(-4).toUpperCase() || '0001';
   return `TRIP-${suffix}`;

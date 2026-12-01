@@ -1,5 +1,6 @@
 import prisma from '../config/database.js';
 import { autoRouteBooking } from './bookingRouting.controller.js';
+import { attachTripReceiptNumbers } from '../utils/tripReceiptPdf.js';
 
 const getFileUrl = (fileId) => {
   if (!fileId) return null;
@@ -268,7 +269,7 @@ export const getCustomerBookings = async (req, res) => {
 
     res.json({
       success: true,
-      bookings: transformedBookings
+      bookings: await attachTripReceiptNumbers(transformedBookings)
     });
   } catch (error) {
     console.error('Error fetching bookings:', error);
