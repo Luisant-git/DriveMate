@@ -22,10 +22,26 @@ const ensureRazorpayLogsTable = async () => {
       "currency" TEXT NOT NULL DEFAULT 'INR',
       "status" TEXT NOT NULL DEFAULT 'CREATED',
       "errorDescription" TEXT,
-      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+      "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+  // If table was created earlier with TIMESTAMP (without timezone), convert it to TIMESTAMPTZ using DB's local timezone
+  await prisma.$executeRawUnsafe(`
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'razorpay_payment_logs'
+          AND column_name = 'createdAt'
+          AND data_type = 'timestamp without time zone'
+      ) THEN
+        ALTER TABLE razorpay_payment_logs
+          ALTER COLUMN "createdAt" TYPE TIMESTAMPTZ USING "createdAt" AT TIME ZONE current_setting('TIMEZONE'),
+          ALTER COLUMN "updatedAt" TYPE TIMESTAMPTZ USING "updatedAt" AT TIME ZONE current_setting('TIMEZONE');
+      END IF;
+    END $$;
+  `).catch(() => {});
   tableEnsured = true;
 };
 
@@ -290,11 +306,11 @@ export const getAdminPaymentLogs = async (req, res) => {
     const params = [];
 
     if (fromDate) {
-      params.push(new Date(`${fromDate}T00:00:00.000Z`));
+      params.push(new Date(`${fromDate}T00:00:00.000+05:30`));
       conditions.push(`"createdAt" >= $${params.length}`);
     }
     if (toDate) {
-      params.push(new Date(`${toDate}T23:59:59.999Z`));
+      params.push(new Date(`${toDate}T23:59:59.999+05:30`));
       conditions.push(`"createdAt" <= $${params.length}`);
     }
     if (search) {
