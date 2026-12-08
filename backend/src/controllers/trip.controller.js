@@ -361,18 +361,32 @@ export const completeTrip = async (req, res) => {
 
       const recipients = [];
       const customerWa = booking.customer?.whatsappNumber || booking.customer?.phone;
-      if (customerWa) recipients.push({ role: 'customer', phone: customerWa });
+      if (customerWa) {
+        recipients.push({
+          role: 'customer',
+          phone: customerWa,
+          name: booking.customer?.name || 'Customer',
+        });
+      }
 
       const partnerPhone = booking.driver?.phone || booking.lead?.phone;
       if (partnerPhone && partnerPhone !== customerWa) {
-        recipients.push({ role: isLead ? 'lead' : 'driver', phone: partnerPhone });
+        recipients.push({
+          role: isLead ? 'lead' : 'driver',
+          phone: partnerPhone,
+          name: booking.driver?.name || booking.lead?.name || 'Driver',
+        });
       }
 
       if (recipients.length > 0) {
         console.log('[TripController] Sending automatic WhatsApp trip_completed notifications:', recipients);
         let pdfBuffer = null;
         try {
-          pdfBuffer = await generateTripReceiptPdfBuffer({ ...booking, receiptNumber: tripWithReceipt.receiptNumber });
+          pdfBuffer = await generateTripReceiptPdfBuffer({
+            ...booking,
+            receiptNumber: tripWithReceipt.receiptNumber,
+            transactionId: tripWithReceipt.transactionId,
+          });
         } catch (pdfErr) {
           console.error('[TripController] PDF generation error:', pdfErr.message);
         }
@@ -381,7 +395,13 @@ export const completeTrip = async (req, res) => {
         const receiptPdf = pdfBuffer ? { buffer: pdfBuffer, filename: `${receiptNo}.pdf` } : null;
 
         await Promise.allSettled(
-          recipients.map((r) => sendTripCompletedInternal(r.phone, whatsappParams, receiptPdf))
+          recipients.map((r) =>
+            sendTripCompletedInternal(
+              r.phone,
+              { ...whatsappParams, customerName: r.name },
+              receiptPdf
+            )
+          )
         );
       }
     } catch (whatsappError) {

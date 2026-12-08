@@ -30,6 +30,7 @@ import distanceRoutes from "./routes/distance.routes.js";
 import whatsappRoutes from "./routes/whatsapp.routes.js";
 import bookingRoutingRoutes from "./routes/bookingRouting.routes.js";
 import jobRequirementRoutes from "./routes/jobRequirement.routes.js";
+import paymentRoutes from "./routes/payment.routes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -125,5 +126,6 @@ app.use("/api/distance", distanceRoutes);
 app.use("/api/whatsapp", whatsappRoutes);
 app.use("/api/booking-routing", bookingRoutingRoutes);
 app.use("/api/job-requirements", jobRequirementRoutes);
+app.use("/api/payments", paymentRoutes);
 
 export default app;

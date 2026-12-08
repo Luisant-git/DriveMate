@@ -1,6 +1,6 @@
 import prisma from '../config/database.js';
 import { autoRouteBooking } from './bookingRouting.controller.js';
-import { attachTripReceiptNumbers } from '../utils/tripReceiptPdf.js';
+import { attachTripReceiptNumbers, attachTripReceiptNumber } from '../utils/tripReceiptPdf.js';
 
 const getFileUrl = (fileId) => {
   if (!fileId) return null;
@@ -23,7 +23,8 @@ export const createBooking = async (req, res) => {
       vehicleType,
       carType,
       estimateAmount,
-      paymentMethod
+      paymentMethod,
+      transactionId
     } = req.body;
 
     console.log('[Booking] User from token:', req.user);
@@ -35,7 +36,7 @@ export const createBooking = async (req, res) => {
     const userId = req.user.userId || req.user.id;
     console.log('[Booking] Using userId:', userId);
 
-    const paymentStatus = paymentMethod === 'UPI' ? 'PAID' : 'UNPAID';
+    const paymentStatus = (paymentMethod === 'UPI' || paymentMethod === 'RAZORPAY' || paymentMethod === 'ONLINE') ? 'PAID' : 'UNPAID';
 
     const booking = await prisma.booking.create({
       data: {
@@ -47,7 +48,6 @@ export const createBooking = async (req, res) => {
         tripType,
         startDateTime: startDateTime ? new Date(startDateTime) : new Date(Date.now() + 15 * 60000),
         endDateTime: endDateTime ? new Date(endDateTime) : null,
-        endDateTime: endDateTime ? new Date(endDateTime) : null,
         duration,
         vehicleType,
         carType,
@@ -58,9 +58,22 @@ export const createBooking = async (req, res) => {
       }
     });
 
+    if (transactionId) {
+      await prisma.$executeRawUnsafe(
+        `UPDATE razorpay_payment_logs SET "referenceId" = $1, "updatedAt" = NOW() WHERE "paymentId" = $2`,
+        booking.id,
+        String(transactionId)
+      ).catch(() => {});
+    }
+
+    const bookingWithReceipt = await attachTripReceiptNumber({
+      ...booking,
+      ...(transactionId ? { transactionId: String(transactionId) } : {}),
+    });
+
     res.status(201).json({
       success: true,
-      booking,
+      booking: bookingWithReceipt,
       message: 'Booking request sent to drivers!'
     });
 

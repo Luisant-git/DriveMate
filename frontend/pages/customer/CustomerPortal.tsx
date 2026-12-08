@@ -22,6 +22,7 @@ import { JOB_TYPES, EXPERIENCE_OPTIONS, REMOTE_OPTIONS } from '../../constants/j
 import TermsAndConditions from '../../components/TermsAndConditions';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import TripReceiptModal from '../../components/driver/TripReceiptModal';
+import { openRazorpayCheckout } from '../../utils/razorpay';
 import UberLanguageSelector from '../../components/common/UberLanguageSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { calculateFare, parseDurationToHours, FareBreakdown, calculateOutstationFareByDistance, calculateLocalFareByDistance } from '../../utils/fareCalculator';
@@ -1107,33 +1108,66 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
                 paymentMethod: method
             };
 
-            const response = await createBooking(bookingData);
-
-            if (response.success) {
-                toast.success(response.message || 'Request sent to drivers!');
-                // Reset form
-                setFormData({
-                    pickup: '',
-                    drop: '',
-                    date: '',
-                    time: '',
-                    returnDate: '',
-                    returnTime: '',
-                    duration: '',
-                    whenNeeded: 'Immediately',
-                    carType: 'Manual',
-                    vehicleType: 'Hatchback',
-                    tripType: 'One Way',
-                    estimatedUsage: '4 Hrs',
+            const submitCustomerBooking = async (transactionId?: string) => {
+                const response = await createBooking({
+                    ...bookingData,
+                    ...(transactionId ? { transactionId } : {}),
                 });
-                setEstimate(null);
-                setTermsAccepted(false);
-                // Refresh bookings
-                fetchBookings();
-                setActiveTab('TRIPS');
-            } else {
-                toast.error(response.error || 'Failed to send request');
+
+                if (response.success) {
+                    toast.success(response.message || 'Request sent to drivers!');
+                    if (transactionId && response.booking) {
+                        setReceiptTrip(response.booking);
+                    }
+                    // Reset form
+                    setFormData({
+                        pickup: '',
+                        drop: '',
+                        date: '',
+                        time: '',
+                        returnDate: '',
+                        returnTime: '',
+                        duration: '',
+                        whenNeeded: 'Immediately',
+                        carType: 'Manual',
+                        vehicleType: 'Hatchback',
+                        tripType: 'One Way',
+                        estimatedUsage: '4 Hrs',
+                    });
+                    setEstimate(null);
+                    setTermsAccepted(false);
+                    // Refresh bookings
+                    fetchBookings();
+                    setActiveTab('TRIPS');
+                } else {
+                    toast.error(response.error || 'Failed to send request');
+                }
+            };
+
+            if (method === 'RAZORPAY') {
+                const payAmount = Number(estimate || 0);
+                if (!Number.isFinite(payAmount) || payAmount <= 0) {
+                    toast.error('Invalid booking amount for online payment');
+                    return;
+                }
+                await openRazorpayCheckout({
+                    amount: payAmount,
+                    purpose: 'CUSTOMER_BOOKING',
+                    description: `${serviceType} Driver Booking`,
+                    prefill: {
+                        name: customer?.name,
+                        email: (customer as any)?.email,
+                        contact: customer?.phone,
+                    },
+                    onSuccess: async ({ paymentId }) => {
+                        await submitCustomerBooking(paymentId);
+                    },
+                    onError: (msg) => toast.error(msg),
+                });
+                return;
             }
+
+            await submitCustomerBooking();
         } catch (error) {
             console.error('Booking error:', error);
             toast.error('Error sending request. Please try again.');
@@ -3214,18 +3248,9 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
                                                     </p>
                                                 )}
                                                 {booking.status === 'COMPLETED' && (
-                                                    <>
-                                                        <p className="text-[11px] text-gray-500 font-semibold flex items-center gap-1">
-                                                            <span>✓ Trip completed</span>
-                                                        </p>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setReceiptTrip(booking)}
-                                                            className="ml-auto text-[11px] font-bold px-3 py-1 rounded-lg bg-[#0B192C] hover:bg-[#1E3E62] text-white transition cursor-pointer"
-                                                        >
-                                                            View Receipt
-                                                        </button>
-                                                    </>
+                                                    <p className="text-[11px] text-gray-500 font-semibold flex items-center gap-1">
+                                                        <span>✓ Trip completed</span>
+                                                    </p>
                                                 )}
                                                 {booking.cancellationRequested && (
                                                     <p className="text-[11px] text-yellow-600 font-semibold flex items-center gap-1">
@@ -3233,16 +3258,27 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
                                                     </p>
                                                 )}
 
-                                                {/* Cancel Trip Button */}
-                                                {booking.status !== 'COMPLETED' && booking.status !== 'CANCELLED' && !booking.cancellationRequested && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setCancelModalBookingId(booking.id)}
-                                                        className="ml-auto text-[11px] text-red-600 font-bold px-3 py-1 rounded-lg bg-red-50 hover:bg-red-100 border border-red-100 transition cursor-pointer"
-                                                    >
-                                                        Cancel Trip
-                                                    </button>
-                                                )}
+                                                <div className="ml-auto flex items-center gap-2">
+                                                    {(booking.status === 'COMPLETED' || booking.paymentMethod === 'RAZORPAY' || booking.paymentMethod === 'ONLINE' || booking.paymentStatus === 'PAID') && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setReceiptTrip(booking)}
+                                                            className="text-[11px] font-bold px-3 py-1 rounded-lg bg-[#0B192C] hover:bg-[#1E3E62] text-white transition cursor-pointer"
+                                                        >
+                                                            View Receipt
+                                                        </button>
+                                                    )}
+                                                    {/* Cancel Trip Button */}
+                                                    {booking.status !== 'COMPLETED' && booking.status !== 'CANCELLED' && !booking.cancellationRequested && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setCancelModalBookingId(booking.id)}
+                                                            className="text-[11px] text-red-600 font-bold px-3 py-1 rounded-lg bg-red-50 hover:bg-red-100 border border-red-100 transition cursor-pointer"
+                                                        >
+                                                            Cancel Trip
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </div>
 
                                             {/* ── Rating UI for Completed Trips (Old Colors) ── */}
@@ -4400,6 +4436,16 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
                             <p className="text-sm text-gray-600 mb-6">Choose how you want to pay</p>
 
                             <div className="space-y-3">
+                                <button
+                                    onClick={() => handlePaymentMethodSelect('RAZORPAY')}
+                                    className="w-full bg-gradient-to-r from-blue-500 to-blue-600 text-white p-4 rounded-xl font-bold text-lg hover:from-blue-600 hover:to-blue-700 transition shadow-lg flex items-center justify-center gap-3"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                                    </svg>
+                                    Pay Online (Razorpay)
+                                </button>
+
                                 <button
                                     onClick={() => handlePaymentMethodSelect('CASH')}
                                     className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white p-4 rounded-xl font-bold text-lg hover:from-green-600 hover:to-green-700 transition shadow-lg flex items-center justify-center gap-3"

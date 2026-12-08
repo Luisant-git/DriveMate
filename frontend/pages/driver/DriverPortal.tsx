@@ -23,6 +23,7 @@ import ImageCropperModal from '../../components/common/ImageCropperModal';
 import UberLanguageSelector from '../../components/common/UberLanguageSelector';
 import PackageBillModal from '../../components/driver/PackageBillModal';
 import TripReceiptModal from '../../components/driver/TripReceiptModal';
+import { openRazorpayCheckout } from '../../utils/razorpay';
 import { useLanguage } from '../../context/LanguageContext';
 
 const TripTimer = ({ startTime }: { startTime: string }) => {
@@ -573,15 +574,8 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
     );
   };
 
-  const handlePaymentMethodSelect = async (method: string) => {
+  const completePackagePurchase = async (method: string, transactionId?: string) => {
     if (!selectedPackage) return;
-
-    if (paymentMode === 'PARTIAL' && !payLaterAllowed) {
-      alert('Pay Later is not approved for your account yet. Please pay the full amount or contact the admin.');
-      return;
-    }
-
-    setShowPaymentModal(false);
     try {
       const isPartial = paymentMode === 'PARTIAL';
       const paid = isPartial ? parseFloat(partialAmount) : selectedPackage.price;
@@ -596,6 +590,7 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
           planId: selectedPackage.id,
           paymentMethod: method,
           paidAmount: paid,
+          ...(transactionId ? { transactionId } : {}),
         })
       });
 
@@ -612,6 +607,40 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
     } catch (error) {
       alert('Error subscribing to package');
     }
+  };
+
+  const handlePaymentMethodSelect = async (method: string) => {
+    if (!selectedPackage) return;
+
+    if (paymentMode === 'PARTIAL' && !payLaterAllowed) {
+      alert('Pay Later is not approved for your account yet. Please pay the full amount or contact the admin.');
+      return;
+    }
+
+    const isPartial = paymentMode === 'PARTIAL';
+    const paid = isPartial ? parseFloat(partialAmount) : selectedPackage.price;
+    setShowPaymentModal(false);
+
+    if (method === 'RAZORPAY') {
+      await openRazorpayCheckout({
+        amount: paid,
+        purpose: 'DRIVER_PACKAGE',
+        referenceId: selectedPackage.id,
+        description: `Package: ${selectedPackage.name}`,
+        prefill: {
+          name: driver?.name,
+          email: (driver as any)?.email,
+          contact: driver?.phone,
+        },
+        onSuccess: async ({ paymentId }) => {
+          await completePackagePurchase('RAZORPAY', paymentId);
+        },
+        onError: (msg) => alert(msg),
+      });
+      return;
+    }
+
+    await completePackagePurchase(method);
   };
 
   const handleProfileUpdate = async (e: React.FormEvent) => {
@@ -875,7 +904,14 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
                       </div>
                       <div className="flex justify-between items-center pt-1">
                         <span className="text-gray-400 text-[10px] font-bold uppercase tracking-wide">Base Amount</span>
-                        <span className="text-green-400 font-bold text-lg">₹{trip.estimatedCost || trip.estimateAmount || 0}</span>
+                        <div className="flex items-center gap-2">
+                          {((trip as any).paymentMethod === 'RAZORPAY' || (trip as any).paymentMethod === 'ONLINE') && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                              ✓ Paid Online
+                            </span>
+                          )}
+                          <span className="text-green-400 font-bold text-lg">₹{trip.estimatedCost || trip.estimateAmount || 0}</span>
+                        </div>
                       </div>
                     </div>
                     <div className="space-y-3">
@@ -2144,7 +2180,19 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
                 <div>
                   <p className="text-xs font-bold text-gray-500 uppercase mb-2">Pay Via</p>
                   <div className="space-y-2">
-                    {(['CASH', 'UPI'] as const).map(method => (
+                    <button
+                      onClick={() => {
+                        if (paymentMode === 'PARTIAL') {
+                          const p = parseFloat(partialAmount);
+                          if (isNaN(p) || p <= 0 || p >= selectedPackage.price) { alert(`Enter amount between ₹1 and ₹${selectedPackage.price - 1}`); return; }
+                        }
+                        handlePaymentMethodSelect('RAZORPAY');
+                      }}
+                      className="w-full p-3.5 rounded-xl font-bold text-sm transition shadow-sm flex items-center justify-center gap-2 text-white bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700"
+                    >
+                      Pay Online (Razorpay)
+                    </button>
+                    {(['CASH'] as const).map(method => (
                       <button key={method} onClick={() => {
                         if (paymentMode === 'PARTIAL') {
                           const p = parseFloat(partialAmount);
@@ -2193,7 +2241,49 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
                   />
                 </div>
                 <div className="space-y-2">
-                  {(['CASH', 'UPI'] as const).map(method => (
+                  <button
+                    onClick={async () => {
+                      const amt = parseFloat(payRemainingAmount);
+                      if (isNaN(amt) || amt <= 0 || amt > payRemainingTarget.remainingAmount) {
+                        alert(`Enter amount between ₹1 and ₹${payRemainingTarget.remainingAmount}`); return;
+                      }
+                      const targetId = payRemainingTarget.id;
+                      const planName = payRemainingTarget.plan?.name || 'Package Due';
+                      setShowPayRemainingModal(false);
+                      await openRazorpayCheckout({
+                        amount: amt,
+                        purpose: 'DRIVER_PACKAGE_REMAINING',
+                        referenceId: targetId,
+                        description: `Remaining Due: ${planName}`,
+                        prefill: {
+                          name: driver?.name,
+                          email: (driver as any)?.email,
+                          contact: driver?.phone,
+                        },
+                        onSuccess: async ({ paymentId }) => {
+                          try {
+                            const res = await fetch(`${API_BASE_URL}/api/subscriptions/pay-remaining/${targetId}`, {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('auth-token')}` },
+                              credentials: 'include',
+                              body: JSON.stringify({ paidAmount: amt, paymentMethod: 'RAZORPAY', transactionId: paymentId })
+                            });
+                            const data = await res.json();
+                            if (data.success) {
+                              setPayRemainingTarget(null); setPayRemainingAmount('');
+                              await Promise.all([fetchCurrentSubscription(), fetchPackageBills()]);
+                              if (data.subscription) setSelectedBill(data.subscription);
+                            } else { alert(data.error || 'Payment failed'); }
+                          } catch { alert('Payment failed. Try again.'); }
+                        },
+                        onError: (msg) => alert(msg),
+                      });
+                    }}
+                    className="w-full p-3 rounded-xl font-bold text-sm transition text-white flex items-center justify-center gap-2 bg-blue-500 hover:bg-blue-600"
+                  >
+                    Pay Online (Razorpay)
+                  </button>
+                  {(['CASH'] as const).map(method => (
                     <button key={method} onClick={async () => {
                       const amt = parseFloat(payRemainingAmount);
                       if (isNaN(amt) || amt <= 0 || amt > payRemainingTarget.remainingAmount) {

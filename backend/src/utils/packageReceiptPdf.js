@@ -57,7 +57,10 @@ export const generatePackageReceiptPdfBuffer = (sub) =>
       const category = sub.plan?.category || 'Standard';
       const duration = sub.plan?.duration || 0;
       const maxDuties = sub.maxDuties || sub.plan?.maxDuties || 0;
-      const paymentMethod = sub.paymentMethod || 'CASH';
+      const paymentMethodRaw = sub.paymentMethod || 'CASH';
+      const isOnline = paymentMethodRaw === 'RAZORPAY' || paymentMethodRaw === 'ONLINE';
+      const paymentMethod = isOnline ? 'Online (Razorpay)' : paymentMethodRaw;
+      const transactionId = sub.transactionId || sub.paymentId || '';
 
       // Outer border
       doc.roundedRect(x, y, w, h, 8).strokeColor('#d1d5db').lineWidth(1).stroke();
@@ -115,10 +118,6 @@ export const generatePackageReceiptPdfBuffer = (sub) =>
         width: badgeW,
         align: 'center',
       });
-      doc.fillColor('#4b5563').font('Helvetica').fontSize(8).text(`Mode: ${paymentMethod}`, x, cy + 33, {
-        width: w - 16,
-        align: 'right',
-      });
 
       // Dashed divider
       cy = y + 126;
@@ -150,12 +149,23 @@ export const generatePackageReceiptPdfBuffer = (sub) =>
 
       doc.moveTo(x + 16, cy + 40).lineTo(x + w - 16, cy + 40).strokeColor('#e5e7eb').stroke();
 
-      // Totals Box
+      // Single Unified Payment & Totals Card
       const boxW = 220;
-      const boxH = remainingAmount > 0 ? 78 : 60;
+      const boxH = remainingAmount > 0 ? 78 : 66;
       const boxX = x + w - 16 - boxW;
       const boxY = y + 224;
-      doc.roundedRect(boxX, boxY, boxW, boxH, 6).fillAndStroke('#f9fafb', '#e5e7eb');
+      doc.roundedRect(x + 16, boxY, w - 32, boxH, 6).fillAndStroke('#f9fafb', '#e5e7eb');
+      doc.moveTo(boxX - 8, boxY + 10).lineTo(boxX - 8, boxY + boxH - 10).strokeColor('#e5e7eb').stroke();
+
+      doc.fillColor('#6b7280').font('Helvetica-Bold').fontSize(7).text('PAYMENT DETAILS', x + 26, boxY + 9);
+      doc.fillColor('#374151').font('Helvetica').fontSize(8).text('Payment Method:', x + 26, boxY + 23);
+      doc.fillColor('#111827').font('Helvetica-Bold').fontSize(8).text(paymentMethod, x + 100, boxY + 23);
+      doc.fillColor('#374151').font('Helvetica').fontSize(8).text('Payment Status:', x + 26, boxY + 37);
+      doc.fillColor(isPaid ? '#047857' : '#b45309').font('Helvetica-Bold').fontSize(8).text(statusLabel, x + 100, boxY + 37);
+      if (isOnline && transactionId) {
+        doc.fillColor('#374151').font('Helvetica').fontSize(7.5).text('Transaction ID:', x + 26, boxY + 51);
+        doc.fillColor('#111827').font('Helvetica-Bold').fontSize(7.5).text(transactionId, x + 100, boxY + 51);
+      }
 
       doc.fillColor('#4b5563').font('Helvetica').fontSize(8.5).text('Package Total', boxX + 12, boxY + 11);
       doc.text(`Rs. ${totalAmount.toLocaleString('en-IN')}.00`, boxX + 12, boxY + 11, { width: boxW - 24, align: 'right' });

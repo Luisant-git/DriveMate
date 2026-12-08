@@ -293,7 +293,16 @@ export default function DriverBookingRequests({
                               <p className="text-xl sm:text-2xl font-bold text-gray-900 mt-1">₹{request.booking.estimateAmount}</p>
                             )}
                             {request.booking.paymentMethod && (
-                              <p className="text-xs text-gray-600 mt-1">Payment: <span className="font-semibold">{request.booking.paymentMethod}</span></p>
+                              <p className="text-xs text-gray-600 mt-1">
+                                Payment:{' '}
+                                {request.booking.paymentMethod === 'RAZORPAY' || request.booking.paymentMethod === 'ONLINE' ? (
+                                  <span className="inline-flex items-center gap-1 font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                                    ✓ Paid Online (Razorpay)
+                                  </span>
+                                ) : (
+                                  <span className="font-semibold">{request.booking.paymentMethod}</span>
+                                )}
+                              </p>
                             )}
                             <span className="inline-block mt-2 bg-blue-100 text-blue-700 text-xs px-2.5 sm:px-3 py-1 rounded-full font-medium">{request.booking.serviceType}</span>
                           </div>

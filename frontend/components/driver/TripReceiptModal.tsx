@@ -129,7 +129,7 @@ export const TripReceiptModal: React.FC<TripReceiptModalProps> = ({
   if (!trip) return null;
 
   const receiptNo = formatTripReceiptNo(trip);
-  const finalAmount = Number(trip.finalAmount ?? trip.estimatedCost ?? 0);
+  const finalAmount = Number(trip.finalAmount ?? trip.estimateAmount ?? trip.estimatedCost ?? 0);
   const driverPayout = Number(trip.driverPayout ?? 0);
   const excessAmount = Number(trip.excessAmount ?? trip.adminCommission ?? 0);
 
@@ -137,11 +137,18 @@ export const TripReceiptModal: React.FC<TripReceiptModalProps> = ({
   const customerPhone = trip.customer?.whatsappNumber || trip.customer?.phone || customerPhoneProp || '';
   const drvName = trip.driver?.name || driverName || 'Driver Partner';
   const drvPhone = trip.driver?.phone || driverPhone || '';
-  const completedStamp = trip.completedAt || trip.updatedAt || trip.actualStartTime || trip.startDate;
+  const completedStamp = trip.completedAt || trip.updatedAt || trip.actualStartTime || trip.startDateTime || trip.startDate || trip.createdAt;
   const serviceType = trip.serviceType || 'Acting Driver';
   const duration = trip.duration || '—';
   const pickup = trip.pickupLocation || '—';
   const drop = trip.dropLocation || '—';
+  const paymentMethodRaw = trip.paymentMethod || 'CASH';
+  const isOnline = paymentMethodRaw === 'RAZORPAY' || paymentMethodRaw === 'ONLINE';
+  const paymentMethod = isOnline ? 'Online (Razorpay)' : paymentMethodRaw;
+  const isCompletedTrip = trip.status === 'COMPLETED';
+  const badgeStatusLabel = isCompletedTrip ? 'COMPLETED' : (isOnline || trip.paymentStatus === 'PAID' ? 'PAID' : (trip.status || 'CONFIRMED'));
+  const paymentStatusLabel = isOnline || trip.paymentStatus === 'PAID' ? 'PAID' : (trip.paymentStatus || 'COMPLETED');
+  const transactionId = trip.transactionId || trip.paymentId || '';
 
   const handleDownload = async () => {
     setIsDownloading(true);
@@ -260,7 +267,7 @@ export const TripReceiptModal: React.FC<TripReceiptModalProps> = ({
       ctx.fillStyle = '#047857';
       ctx.font = '800 11px "Segoe UI", Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('COMPLETED', width - 34 - badgeW / 2, y + 24);
+      ctx.fillText(badgeStatusLabel, width - 34 - badgeW / 2, y + 24);
       ctx.textAlign = 'left';
 
       // Dashed divider
@@ -328,17 +335,56 @@ export const TripReceiptModal: React.FC<TripReceiptModalProps> = ({
       ctx.lineTo(width - 34, y + 80);
       ctx.stroke();
 
-      // Totals Box
+      // Single Unified Payment & Totals Card
       y = 346;
+      const cardX = 34;
+      const cardW = width - 68;
+      const boxH = 96;
       const boxW = 310;
-      const boxH = 84;
       const boxX = width - 34 - boxW;
+
       ctx.fillStyle = '#f9fafb';
       ctx.strokeStyle = '#e5e7eb';
       ctx.lineWidth = 1;
-      drawRoundedRect(ctx, boxX, y, boxW, boxH, 8);
+      drawRoundedRect(ctx, cardX, y, cardW, boxH, 10);
       ctx.fill();
       ctx.stroke();
+
+      // Subtle vertical divider inside the single card
+      ctx.strokeStyle = '#e5e7eb';
+      ctx.beginPath();
+      ctx.moveTo(boxX - 10, y + 14);
+      ctx.lineTo(boxX - 10, y + boxH - 14);
+      ctx.stroke();
+
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '700 10px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('PAYMENT DETAILS', 50, y + 22);
+
+      ctx.fillStyle = '#374151';
+      ctx.font = '600 12px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('Payment Method:', 50, y + 43);
+      ctx.fillStyle = '#111827';
+      ctx.font = '700 12px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(paymentMethod, 156, y + 43);
+
+      if (isOnline) {
+        ctx.fillStyle = '#374151';
+        ctx.font = '600 12px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('Payment Status:', 50, y + 63);
+        ctx.fillStyle = '#047857';
+        ctx.font = '800 12px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(paymentStatusLabel, 156, y + 63);
+
+        if (transactionId) {
+          ctx.fillStyle = '#374151';
+          ctx.font = '600 11px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('Transaction ID:', 50, y + 83);
+          ctx.fillStyle = '#111827';
+          ctx.font = '700 11px Consolas, monospace';
+          ctx.fillText(transactionId, 156, y + 83);
+        }
+      }
 
       ctx.fillStyle = '#4b5563';
       ctx.font = '600 12px "Segoe UI", Arial, sans-serif';
@@ -429,7 +475,7 @@ export const TripReceiptModal: React.FC<TripReceiptModalProps> = ({
               </div>
             </div>
             <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border bg-emerald-500/20 text-emerald-300 border-emerald-400/40 flex-shrink-0">
-              COMPLETED
+              {badgeStatusLabel}
             </span>
           </div>
 

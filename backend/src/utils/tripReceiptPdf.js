@@ -16,11 +16,33 @@ export const attachTripReceiptNumbers = async (items) => {
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   });
   const indexMap = new Map(allIds.map((row, idx) => [row.id, idx + 1]));
+
+  let txnMap = new Map();
+  try {
+    const bookingIds = items.map((i) => i.id).filter(Boolean);
+    if (bookingIds.length > 0) {
+      const txnRows = await prisma.$queryRawUnsafe(
+        `SELECT "referenceId", "paymentId" FROM razorpay_payment_logs
+         WHERE "status" = 'CAPTURED' AND "paymentId" IS NOT NULL AND "referenceId" = ANY($1::text[])
+         ORDER BY "updatedAt" DESC`,
+        bookingIds
+      );
+      for (const r of txnRows || []) {
+        if (r.referenceId && !txnMap.has(r.referenceId)) {
+          txnMap.set(r.referenceId, r.paymentId);
+        }
+      }
+    }
+  } catch {
+    // Table may not exist yet
+  }
+
   return items.map((item) => {
     const seq = indexMap.get(item.id);
     return {
       ...item,
       receiptNumber: seq ? formatTripReceiptNumber(seq) : (item.receiptNumber || item.bookingNo || `TRIP-${String(item.id || '').slice(-4).toUpperCase() || '0001'}`),
+      transactionId: item.transactionId || txnMap.get(item.id) || null,
     };
   });
 };
@@ -68,7 +90,7 @@ export const generateTripReceiptPdfBuffer = (booking) =>
       const h = 370; // Top half of A4
 
       const receiptNo = formatReceiptNo(booking);
-      const amount = Math.round(Number(booking.finalAmount ?? booking.estimateAmount ?? 0));
+      const amount = Math.round(Number(booking.finalAmount ?? booking.estimateAmount ?? booking.estimatedCost ?? 0));
       const completedAt = booking.completedAt || booking.updatedAt || booking.actualStartTime || booking.startDateTime;
       const customerName = booking.customer?.name || 'Customer';
       const customerPhone = booking.customer?.whatsappNumber || booking.customer?.phone || '';
@@ -78,6 +100,11 @@ export const generateTripReceiptPdfBuffer = (booking) =>
       const drop = booking.dropLocation || '—';
       const serviceType = booking.serviceType || 'Acting Driver';
       const duration = booking.duration || '—';
+      const paymentMethodRaw = booking.paymentMethod || 'CASH';
+      const isOnline = paymentMethodRaw === 'RAZORPAY' || paymentMethodRaw === 'ONLINE';
+      const paymentMethod = isOnline ? 'Online (Razorpay)' : paymentMethodRaw;
+      const paymentStatusLabel = isOnline || booking.paymentStatus === 'PAID' ? 'PAID' : (booking.paymentStatus || 'COMPLETED');
+      const transactionId = booking.transactionId || booking.paymentId || '';
 
       // Outer border
       doc.roundedRect(x, y, w, h, 8).strokeColor('#d1d5db').lineWidth(1).stroke();
@@ -168,11 +195,25 @@ export const generateTripReceiptPdfBuffer = (booking) =>
 
       doc.moveTo(x + 16, cy + 54).lineTo(x + w - 16, cy + 54).strokeColor('#e5e7eb').stroke();
 
-      // Totals Box
+      // Single Unified Payment & Totals Card
       const boxW = 210;
       const boxX = x + w - 16 - boxW;
       const boxY = y + 236;
-      doc.roundedRect(boxX, boxY, boxW, 60, 6).fillAndStroke('#f9fafb', '#e5e7eb');
+      const boxH = 66;
+      doc.roundedRect(x + 16, boxY, w - 32, boxH, 6).fillAndStroke('#f9fafb', '#e5e7eb');
+      doc.moveTo(boxX - 8, boxY + 10).lineTo(boxX - 8, boxY + boxH - 10).strokeColor('#e5e7eb').stroke();
+
+      doc.fillColor('#6b7280').font('Helvetica-Bold').fontSize(7).text('PAYMENT DETAILS', x + 26, boxY + 9);
+      doc.fillColor('#374151').font('Helvetica').fontSize(8).text('Payment Method:', x + 26, boxY + 23);
+      doc.fillColor('#111827').font('Helvetica-Bold').fontSize(8).text(paymentMethod, x + 100, boxY + 23);
+      if (isOnline) {
+        doc.fillColor('#374151').font('Helvetica').fontSize(8).text('Payment Status:', x + 26, boxY + 37);
+        doc.fillColor('#047857').font('Helvetica-Bold').fontSize(8).text(paymentStatusLabel, x + 100, boxY + 37);
+        if (transactionId) {
+          doc.fillColor('#374151').font('Helvetica').fontSize(7.5).text('Transaction ID:', x + 26, boxY + 51);
+          doc.fillColor('#111827').font('Helvetica-Bold').fontSize(7.5).text(transactionId, x + 100, boxY + 51);
+        }
+      }
 
       doc.fillColor('#4b5563').font('Helvetica').fontSize(8.5).text('Trip Fare', boxX + 12, boxY + 11);
       doc.text(`Rs. ${amount.toLocaleString('en-IN')}.00`, boxX + 12, boxY + 11, { width: boxW - 24, align: 'right' });

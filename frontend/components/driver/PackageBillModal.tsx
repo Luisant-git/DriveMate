@@ -150,7 +150,10 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
   const category = bill.plan?.category || 'Standard';
   const duration = bill.plan?.duration || 0;
   const maxDuties = bill.maxDuties || bill.plan?.maxDuties || 0;
-  const paymentMethod = bill.paymentMethod || 'CASH';
+  const paymentMethodRaw = bill.paymentMethod || 'CASH';
+  const isOnline = paymentMethodRaw === 'RAZORPAY' || paymentMethodRaw === 'ONLINE';
+  const paymentMethod = isOnline ? 'Online (Razorpay)' : paymentMethodRaw;
+  const transactionId = bill.transactionId || bill.paymentId || '';
 
   const handleDownload = async () => {
     setIsDownloading(true);
@@ -273,10 +276,6 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
       ctx.textAlign = 'center';
       ctx.fillText(statusBadge.label, width - 34 - badgeW / 2, y + 24);
 
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#4b5563';
-      ctx.font = '600 12px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(`Mode: ${paymentMethod}`, width - 34, y + 48);
       ctx.textAlign = 'left';
 
       // Dashed divider
@@ -345,17 +344,54 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
       ctx.lineTo(width - 34, y + 62);
       ctx.stroke();
 
-      // Totals Box
+      // Single Unified Payment & Totals Card
       y = 330;
+      const cardX = 34;
+      const cardW = width - 68;
+      const boxH = remainingAmount > 0 ? 112 : 96;
       const boxW = 310;
-      const boxH = remainingAmount > 0 ? 112 : 84;
       const boxX = width - 34 - boxW;
+
       ctx.fillStyle = '#f9fafb';
       ctx.strokeStyle = '#e5e7eb';
       ctx.lineWidth = 1;
-      drawRoundedRect(ctx, boxX, y, boxW, boxH, 8);
+      drawRoundedRect(ctx, cardX, y, cardW, boxH, 10);
       ctx.fill();
       ctx.stroke();
+
+      // Subtle vertical divider inside the single card
+      ctx.strokeStyle = '#e5e7eb';
+      ctx.beginPath();
+      ctx.moveTo(boxX - 10, y + 14);
+      ctx.lineTo(boxX - 10, y + boxH - 14);
+      ctx.stroke();
+
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '700 10px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('PAYMENT DETAILS', 50, y + 22);
+
+      ctx.fillStyle = '#374151';
+      ctx.font = '600 12px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('Payment Method:', 50, y + 43);
+      ctx.fillStyle = '#111827';
+      ctx.font = '700 12px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(paymentMethod, 156, y + 43);
+
+      ctx.fillStyle = '#374151';
+      ctx.font = '600 12px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('Payment Status:', 50, y + 63);
+      ctx.fillStyle = isPaid ? '#047857' : '#b45309';
+      ctx.font = '800 12px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(statusBadge.label, 156, y + 63);
+
+      if (isOnline && transactionId) {
+        ctx.fillStyle = '#374151';
+        ctx.font = '600 11px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('Transaction ID:', 50, y + 83);
+        ctx.fillStyle = '#111827';
+        ctx.font = '700 11px Consolas, monospace';
+        ctx.fillText(transactionId, 156, y + 83);
+      }
 
       ctx.fillStyle = '#4b5563';
       ctx.font = '600 12px "Segoe UI", Arial, sans-serif';
@@ -508,6 +544,11 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
               <p className="text-gray-500 mt-0.5">
                 Via <span className="font-bold text-gray-700">{paymentMethod}</span>
               </p>
+              {transactionId && (
+                <p className="text-[10px] font-mono text-gray-600 mt-0.5 truncate">
+                  Txn: {transactionId}
+                </p>
+              )}
             </div>
           </div>
 

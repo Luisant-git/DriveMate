@@ -15,6 +15,7 @@ import OverdueReport from './OverdueReport';
 import BookingRoutingConfig from './BookingRoutingConfig';
 import AdminDeletedAccounts from './AdminDeletedAccounts';
 import AdminJobRequirements from './AdminJobRequirements';
+import PaymentLogs from './PaymentLogs';
 import { createSubscriptionPlan, deleteSubscriptionPlan, getSubscriptionPlans, updateSubscriptionPlan, getSubscriptionCategories } from '@/api/subscription.js';
 import { FaClipboardList, FaCheckCircle, FaCar, FaUsers, FaBullseye, FaBox, FaFileAlt, FaMoneyBillWave, FaMapMarkerAlt, FaCreditCard, FaChartBar, FaChartArea, FaTrashAlt } from 'react-icons/fa';
 import { BiAnalyse, BiError } from 'react-icons/bi';
@@ -58,7 +59,7 @@ interface AdminPortalProps {
 
 const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
   const [activeTab, setActiveTab] = useState<
-    'DRIVERS' | 'CUSTOMERS' | 'LEADS' | 'LEAD_PACKAGES' | 'LEAD_SUBSCRIPTIONS' | 'PACKAGES' | 'PAYMENTS' | 'BOOKINGS' | 'APPROVALS' | 'SUBSCRIPTIONS' | 'PRICING' | 'SERVICE_AREAS' | 'REPORTS' | 'ROUTING_CONFIG' | 'OVERDUE_REPORT' | 'DELETED_ACCOUNTS' | 'JOBS'
+    'DRIVERS' | 'CUSTOMERS' | 'LEADS' | 'LEAD_PACKAGES' | 'LEAD_SUBSCRIPTIONS' | 'PACKAGES' | 'PAYMENTS' | 'BOOKINGS' | 'APPROVALS' | 'SUBSCRIPTIONS' | 'PRICING' | 'SERVICE_AREAS' | 'REPORTS' | 'ROUTING_CONFIG' | 'OVERDUE_REPORT' | 'DELETED_ACCOUNTS' | 'JOBS' | 'PAYMENT_LOGS'
   >('BOOKINGS');
   const [currentPage, setCurrentPage] = useState(1);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -490,6 +491,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
     { id: 'PRICING', label: 'Pricing', icon: FaMoneyBillWave },
     { id: 'SERVICE_AREAS', label: 'Service Areas', icon: FaMapMarkerAlt },
     { id: 'PAYMENTS', label: 'Payments', icon: FaCreditCard },
+    { id: 'PAYMENT_LOGS', label: 'Payment Logs', icon: FaCreditCard },
     { id: 'REPORTS', label: 'Reports', icon: FaChartBar },
     { id: 'DELETED_ACCOUNTS', label: 'Deleted Accounts', icon: FaTrashAlt }
   ];
@@ -726,6 +728,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
               {activeTab === 'OVERDUE_REPORT' && <OverdueReport />}
               {activeTab === 'DELETED_ACCOUNTS' && <AdminDeletedAccounts />}
               {activeTab === 'JOBS' && <AdminJobRequirements />}
+              {activeTab === 'PAYMENT_LOGS' && <PaymentLogs />}
 
               {activeTab === 'PAYMENTS' && (
                 <>

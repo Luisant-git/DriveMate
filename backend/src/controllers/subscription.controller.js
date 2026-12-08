@@ -279,9 +279,31 @@ const attachBillDataList = async (subs) => {
     orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
   });
   const indexMap = new Map(allIds.map((row, idx) => [row.id, idx + 1]));
+
+  let txnMap = new Map();
+  try {
+    const subIds = subs.map((s) => s.id).filter(Boolean);
+    if (subIds.length > 0) {
+      const txnRows = await prisma.$queryRawUnsafe(
+        `SELECT "referenceId", "paymentId" FROM razorpay_payment_logs
+         WHERE "status" = 'CAPTURED' AND "paymentId" IS NOT NULL AND "referenceId" = ANY($1::text[])
+         ORDER BY "updatedAt" DESC`,
+        subIds
+      );
+      for (const r of txnRows || []) {
+        if (r.referenceId && !txnMap.has(r.referenceId)) {
+          txnMap.set(r.referenceId, r.paymentId);
+        }
+      }
+    }
+  } catch {
+    // Table may not exist yet before first Razorpay order
+  }
+
   return subs.map((sub) => ({
     ...sub,
     billNumber: formatBillNumber(indexMap.get(sub.id) || 1),
+    transactionId: sub.transactionId || txnMap.get(sub.id) || null,
   }));
 };
 
@@ -317,7 +339,7 @@ const sendPackageReceiptToDriverWhatsApp = async (subWithBill) => {
 
 export const purchaseSubscription = async (req, res) => {
   try {
-    const { planId, paymentMethod, paidAmount } = req.body;
+    const { planId, paymentMethod, paidAmount, transactionId } = req.body;
     const driverId = req.user.userId;
 
     const plan = await prisma.subscriptionPlan.findUnique({ where: { id: planId } });
@@ -374,6 +396,15 @@ export const purchaseSubscription = async (req, res) => {
         driver: { select: { id: true, name: true, phone: true } },
       },
     });
+
+    if (transactionId) {
+      await prisma.$executeRawUnsafe(
+        `UPDATE razorpay_payment_logs SET "referenceId" = $1, "updatedAt" = NOW() WHERE "paymentId" = $2`,
+        subscription.id,
+        String(transactionId)
+      ).catch(() => {});
+      subscription.transactionId = transactionId;
+    }
 
     const withBill = await attachBillData(subscription);
     res.status(201).json(withBill);
@@ -774,7 +805,7 @@ export const updateSubscriptionPayment = async (req, res) => {
 export const payRemainingAmount = async (req, res) => {
   try {
     const { id } = req.params;
-    const { paidAmount, paymentMethod } = req.body;
+    const { paidAmount, paymentMethod, transactionId } = req.body;
     const driverId = req.user.userId;
 
     const subscription = await prisma.subscription.findUnique({
@@ -819,6 +850,15 @@ export const payRemainingAmount = async (req, res) => {
         driver: { select: { id: true, name: true, phone: true } },
       }
     });
+
+    if (transactionId) {
+      await prisma.$executeRawUnsafe(
+        `UPDATE razorpay_payment_logs SET "referenceId" = $1, "updatedAt" = NOW() WHERE "paymentId" = $2`,
+        updated.id,
+        String(transactionId)
+      ).catch(() => {});
+      updated.transactionId = transactionId;
+    }
 
     const withBill = await attachBillData(updated);
     res.json({ success: true, subscription: withBill });
