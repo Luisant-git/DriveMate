@@ -1116,8 +1116,16 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
 
                 if (response.success) {
                     toast.success(response.message || 'Request sent to drivers!');
-                    if (transactionId && response.booking) {
-                        setReceiptTrip(response.booking);
+                    if (transactionId) {
+                        const paidAmt = Math.round(Number(bookingData.estimateAmount || 0));
+                        setConfirmConfig({
+                            isOpen: true,
+                            title: 'Paid Successfully',
+                            message: `₹${paidAmt.toLocaleString('en-IN')} paid successfully via Online (Razorpay).\nTransaction ID: ${transactionId}\n\nYour trip receipt will be available once the trip is completed.`,
+                            type: 'success',
+                            confirmText: 'OK',
+                            onConfirm: () => setConfirmConfig((p) => ({ ...p, isOpen: false })),
+                        });
                     }
                     // Reset form
                     setFormData({
@@ -3259,7 +3267,7 @@ const CustomerPortal: React.FC<CustomerPortalProps> = ({ customer: initialCustom
                                                 )}
 
                                                 <div className="ml-auto flex items-center gap-2">
-                                                    {(booking.status === 'COMPLETED' || booking.paymentMethod === 'RAZORPAY' || booking.paymentMethod === 'ONLINE' || booking.paymentStatus === 'PAID') && (
+                                                    {booking.status === 'COMPLETED' && (
                                                         <button
                                                             type="button"
                                                             onClick={() => setReceiptTrip(booking)}
