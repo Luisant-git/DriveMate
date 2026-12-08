@@ -3,7 +3,6 @@ import { UserRole } from '../types';
 import ConfirmModal from './common/ConfirmModal';
 import UberLanguageSelector from './common/UberLanguageSelector';
 import { useLanguage } from '../context/LanguageContext';
-import logo from '../assets/logo-final.png';
 import carlogo from '../assets/carlogo.png';
 
 interface LayoutProps {
@@ -48,8 +47,8 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser, onLogout, onSwit
           <div className="flex items-center cursor-pointer">
             {/* Mobile: small car logo */}
             <img src={carlogo} alt="" className="h-7 w-auto object-contain sm:hidden" />
-            {/* Desktop: full SNP brand logo */}
-            <img src={logo} alt="SNP Consultant and Services" className="hidden sm:block w-80 h-auto object-contain" />
+            {/* Desktop: full MAKE CALL SNP brand logo */}
+            <img src="/makecallsnp-logo.png" alt="MAKE CALL SNP" className="hidden sm:block h-10 w-auto object-contain" />
           </div>
 
           {/* Right Actions */}

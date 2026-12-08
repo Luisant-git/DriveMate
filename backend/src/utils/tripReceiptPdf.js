@@ -116,20 +116,22 @@ export const generateTripReceiptPdfBuffer = (booking) =>
       doc.restore();
       doc.rect(x, y + 48, w, 16).fill('#0B192C');
 
-      // SNP Transparent Logo
-      let titleX = x + 16;
-      const logoPath = path.join(__dirname, '../../../frontend/public/snp-receipt-logo.png');
+      // Transparent MAKE CALL SNP Logo
+      const logoPath = path.join(__dirname, '../../../frontend/public/makecallsnp-logo.png');
+      let hasLogo = false;
       if (fs.existsSync(logoPath)) {
         try {
-          doc.image(logoPath, x + 16, y + 16, { fit: [72, 32], align: 'left', valign: 'center' });
-          titleX = x + 98;
+          doc.image(logoPath, x + 16, y + 12, { fit: [190, 34], align: 'left', valign: 'center' });
+          hasLogo = true;
         } catch {
           // Ignore image errors
         }
       }
 
-      doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(16).text('SNP', titleX, y + 16);
-      doc.fillColor('#93c5fd').font('Helvetica-Bold').fontSize(8).text('TRIP COMPLETED RECEIPT', titleX, y + 36);
+      if (!hasLogo) {
+        doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(16).text('MAKE CALL SNP', x + 16, y + 16);
+      }
+      doc.fillColor('#93c5fd').font('Helvetica-Bold').fontSize(8).text('TRIP COMPLETED RECEIPT', x + 16, y + 48);
 
       doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(13).text(receiptNo, x, y + 17, {
         width: w - 16,

@@ -500,9 +500,9 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
 
   return (
     <div className="flex flex-col h-screen bg-gray-50 w-full">
-      {/* Top Header with SNP and Logout */}
+      {/* Top Header with MAKE CALL SNP and Logout */}
       <div className="bg-[#0B192C] text-white h-16 flex items-center justify-between px-4 z-50 flex-shrink-0">
-        <h1 className="text-2xl font-bold tracking-tight">SNP</h1>
+        <img src="/makecallsnp-logo.png" alt="MAKE CALL SNP" className="h-9 sm:h-10 w-auto object-contain" />
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium">Admin User</span>

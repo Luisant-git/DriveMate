@@ -40,8 +40,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
                 <div className="flex justify-between items-center px-3 md:px-12 py-3">
                     <div className="flex items-center cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
                         <img
-                            src={carlogo}
-                            alt="SNP Consultant and Services"
+                            src="/makecallsnp-logo.png"
+                            alt="MAKE CALL SNP"
                             className="h-8 sm:h-9 md:h-10 w-auto object-contain"
                         />
                     </div>
@@ -346,7 +346,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
                 <div className="max-w-6xl mx-auto">
                     <div className="grid grid-cols-1 lg:grid-cols-4 gap-10 md:gap-16 mb-20">
                         <div className="col-span-1">
-                            <img src={carlogo} alt="SNP Consultant and Services" className="h-10 w-auto object-contain mb-4" />
+                            <img src="/makecallsnp-logo.png" alt="MAKE CALL SNP" className="h-10 w-auto object-contain mb-4" />
                             <div className="text-xl font-bold tracking-tighter mb-4">SNPNBC Consultant and Manpower Services</div>
                             <p className="text-[11px] text-gray-300 leading-relaxed uppercase tracking-wider">
                                 No.21/A, Kengeri Main Road, <br /> Near Manthri Alpine Apartment, <br /> Channasandra, Bengaluru - 560098

@@ -193,28 +193,24 @@ export const TripReceiptModal: React.FC<TripReceiptModalProps> = ({
         await new Promise<void>((resolve) => {
           logo.onload = () => resolve();
           logo.onerror = () => resolve();
-          logo.src = `${window.location.origin}/snp-receipt-logo.png`;
+          logo.src = `${window.location.origin}/makecallsnp-logo.png`;
         });
         if (logo.complete && logo.naturalWidth > 0) {
-          const boxW = 104;
-          const boxH = 44;
+          const boxW = 250;
+          const boxH = 46;
           const ratio = Math.min(boxW / logo.naturalWidth, boxH / logo.naturalHeight);
           const drawW = logo.naturalWidth * ratio;
           const drawH = logo.naturalHeight * ratio;
-          ctx.drawImage(logo, 32, 34 + (boxH - drawH) / 2, drawW, drawH);
-          titleX = 32 + drawW + 14;
+          ctx.drawImage(logo, 32, 26 + (boxH - drawH) / 2, drawW, drawH);
         }
       } catch {
         // Ignore logo load failure
       }
 
-      // Brand Title
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 22px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('SNP', titleX, 54);
+      // Subtitle under logo
       ctx.fillStyle = '#93c5fd';
       ctx.font = '700 11px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('TRIP COMPLETED RECEIPT', titleX, 74);
+      ctx.fillText('TRIP COMPLETED RECEIPT', 34, 88);
 
       // Receipt No & Date
       ctx.textAlign = 'right';
@@ -461,18 +457,16 @@ export const TripReceiptModal: React.FC<TripReceiptModalProps> = ({
         {/* Navy Receipt Header */}
         <div className="bg-[#0B192C] text-white px-5 py-5 relative">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="min-w-0">
               <img
-                src="/snp-receipt-logo.png"
-                alt="SNP"
-                className="h-8 w-auto object-contain flex-shrink-0"
+                src="/makecallsnp-logo.png"
+                alt="MAKE CALL SNP"
+                className="h-9 w-auto object-contain mb-1.5"
               />
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">
-                  SNP · Trip Receipt
-                </p>
-                <h2 className="text-lg font-black tracking-tight mt-0.5 truncate">{serviceType}</h2>
-              </div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">
+                Trip Receipt
+              </p>
+              <h2 className="text-lg font-black tracking-tight mt-0.5 truncate">{serviceType}</h2>
             </div>
             <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border bg-emerald-500/20 text-emerald-300 border-emerald-400/40 flex-shrink-0">
               {badgeStatusLabel}
