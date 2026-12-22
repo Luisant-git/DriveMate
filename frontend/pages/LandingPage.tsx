@@ -50,11 +50,11 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
                                 </svg>
                                 Toll Free
                             </span>
-                            <a href="tel:9945688814" className="font-bold tracking-wider text-[#0B192C] hover:text-sky-600 transition-colors">
+                            <a href="tel:9945688814" className="text-xs sm:text-[13px] font-extrabold tracking-wider text-[#0B192C] hover:text-sky-600 transition-colors">
                                 9945688814
                             </a>
-                            <span className="text-sky-400 font-bold">·</span>
-                            <a href="tel:9945688815" className="font-bold tracking-wider text-[#0B192C] hover:text-sky-600 transition-colors">
+                            <span className="text-sky-500 font-extrabold">·</span>
+                            <a href="tel:9945688815" className="text-xs sm:text-[13px] font-extrabold tracking-wider text-[#0B192C] hover:text-sky-600 transition-colors">
                                 9945688815
                             </a>
                         </div>
