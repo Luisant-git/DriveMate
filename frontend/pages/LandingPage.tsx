@@ -36,26 +36,50 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
                 </a>
             </div>
             {/* Header */}
-            <header className="sticky top-0 z-50 bg-[#0B192C] text-white w-full border-b border-[#1E3E62] relative">
-                <div className="flex justify-between items-center px-3 md:px-12 py-3">
-                    <div className="flex items-center cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+            <header className="sticky top-0 z-50 bg-[#0B192C]/95 backdrop-blur-md text-white w-full border-b border-white/10">
+                {/* Slim Ice-Blue Top Helpline Bar */}
+                <div className="bg-gradient-to-r from-[#E0F2FE] via-[#F2F9FF] to-[#E0F2FE] border-b border-sky-200/90 text-[#0B192C]">
+                    <div className="max-w-7xl mx-auto px-4 md:px-10 py-1.5 flex items-center justify-between text-[11px]">
+                        <span className="hidden md:inline text-slate-600 font-medium tracking-wide">
+                            24/7 Verified Acting Drivers &amp; Outstation Services
+                        </span>
+                        <div className="flex items-center justify-center md:justify-end gap-2.5 w-full md:w-auto">
+                            <span className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#0B192C] to-[#163A5F] text-cyan-200 font-bold uppercase tracking-[0.14em] px-3 py-0.5 rounded-full text-[10px] shadow-xs">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                                </svg>
+                                Toll Free
+                            </span>
+                            <a href="tel:9945688814" className="font-bold tracking-wider text-[#0B192C] hover:text-sky-600 transition-colors">
+                                9945688814
+                            </a>
+                            <span className="text-sky-400 font-bold">·</span>
+                            <a href="tel:9945688815" className="font-bold tracking-wider text-[#0B192C] hover:text-sky-600 transition-colors">
+                                9945688815
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {/* Main Navigation */}
+                <div className="max-w-7xl mx-auto flex justify-between items-center px-4 md:px-10 py-3">
+                    <div className="flex items-center cursor-pointer shrink-0" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
                         <img
                             src="/makecallsnp-logo.png"
                             alt="MAKE CALL SNP"
                             className="h-8 sm:h-9 md:h-10 w-auto object-contain"
                         />
                     </div>
-                    <nav className="hidden md:flex gap-6">
-                        <button className="text-xs uppercase tracking-wider font-semibold hover:text-gray-300 transition-colors" onClick={onGetStarted}>Hire a Driver</button>
-                        <button className="text-xs uppercase tracking-wider font-semibold hover:text-gray-300 transition-colors" onClick={onGetStarted}>Outstation Cabs</button>
-                        <button className="text-xs uppercase tracking-wider font-semibold hover:text-gray-300 transition-colors" onClick={goToDriverLogin}>Partner Program</button>
-                        <button className="text-xs uppercase tracking-wider font-semibold hover:text-gray-300 transition-colors">Support</button>
+                    <nav className="hidden md:flex items-center gap-7">
+                        <button className="text-xs uppercase tracking-[0.14em] font-semibold text-gray-200 hover:text-white transition-colors" onClick={onGetStarted}>Hire a Driver</button>
+                        <button className="text-xs uppercase tracking-[0.14em] font-semibold text-gray-200 hover:text-white transition-colors" onClick={onGetStarted}>Outstation Cabs</button>
+                        <button className="text-xs uppercase tracking-[0.14em] font-semibold text-gray-200 hover:text-white transition-colors" onClick={goToDriverLogin}>Partner Program</button>
+                        <a href="https://snpnbc.luisant.in/" target="_blank" rel="noopener noreferrer" className="text-xs uppercase tracking-[0.14em] font-semibold text-cyan-200 hover:text-white transition-colors">Driver Application</a>
+                        <button className="text-xs uppercase tracking-[0.14em] font-semibold text-gray-200 hover:text-white transition-colors" onClick={() => document.getElementById('footer-branches')?.scrollIntoView({ behavior: 'smooth' })}>Support</button>
                     </nav>
-                    <div className="flex items-center gap-2 md:gap-4">
-                        <button className="text-sm uppercase tracking-wider font-semibold hover:text-gray-300 transition-colors hidden md:block" onClick={onGetStarted}>Log in</button>
-                        <button className="md:hidden text-xs uppercase tracking-wider font-semibold hover:text-gray-300 transition-colors" onClick={onGetStarted}>Log in</button>
-                        <button className="text-xs md:text-sm uppercase tracking-wider bg-white text-black px-3 md:px-5 py-2 rounded-sm font-bold hover:bg-gray-200 transition-all shadow-sm" onClick={onGetStarted}>Sign up</button>
-                        <button className="md:hidden text-white p-2" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+                    <div className="flex items-center gap-3 md:gap-5">
+                        <button className="text-xs md:text-sm uppercase tracking-wider font-semibold text-gray-200 hover:text-white transition-colors" onClick={onGetStarted}>Log in</button>
+                        <button className="text-xs md:text-sm uppercase tracking-wider bg-white text-[#0B192C] px-4 md:px-5 py-2 rounded-sm font-bold hover:bg-gray-100 transition-all shadow-sm" onClick={onGetStarted}>Sign up</button>
+                        <button className="md:hidden text-white p-1.5" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                 {mobileMenuOpen ? (
                                     <>
@@ -85,7 +109,10 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
                             <button className="text-left py-3 text-gray-800 hover:text-[#0B192C] font-semibold transition-colors border-b border-gray-100" onClick={goToDriverLogin}>
                                 Partner Program
                             </button>
-                            <button className="text-left py-3 text-gray-800 hover:text-[#0B192C] font-semibold transition-colors">
+                            <a href="https://snpnbc.luisant.in/" target="_blank" rel="noopener noreferrer" className="text-left py-3 text-[#0B192C] hover:text-sky-700 font-semibold transition-colors border-b border-gray-100" onClick={() => setMobileMenuOpen(false)}>
+                                Driver Application
+                            </a>
+                            <button className="text-left py-3 text-gray-800 hover:text-[#0B192C] font-semibold transition-colors" onClick={() => { setMobileMenuOpen(false); document.getElementById('footer-branches')?.scrollIntoView({ behavior: 'smooth' }); }}>
                                 Support
                             </button>
                         </nav>
@@ -342,44 +369,71 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
             </main>
 
             {/* Footer */}
-            <footer className="bg-[#0B192C] text-white px-6 md:px-12 pt-20 pb-10 border-t border-gray-900">
+            <footer className="bg-[#0B192C] text-white px-6 md:px-12 pt-16 pb-10 border-t border-white/10">
                 <div className="max-w-6xl mx-auto">
-                    <div className="grid grid-cols-1 lg:grid-cols-4 gap-10 md:gap-16 mb-20">
-                        <div className="col-span-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 mb-14">
+                        <div className="lg:col-span-3">
                             <img src="/makecallsnp-logo.png" alt="MAKE CALL SNP" className="h-10 w-auto object-contain mb-4" />
-                            <div className="text-xl font-bold tracking-tighter mb-4">SNPNBC Consultant and Manpower Services</div>
-                            <p className="text-[11px] text-gray-300 leading-relaxed uppercase tracking-wider">
+                            <div className="text-base font-bold tracking-tight mb-3">SNPNBC Consultant and Manpower Services</div>
+                            <p className="text-xs text-gray-400 leading-relaxed tracking-wide">
                                 No.21/A, Kengeri Main Road, <br /> Near Manthri Alpine Apartment, <br /> Channasandra, Bengaluru - 560098
                             </p>
                         </div>
-                        <div className="space-y-4">
+                        <div className="lg:col-span-2 space-y-4">
                             <h4 className="text-[11px] font-bold uppercase tracking-widest text-gray-400">Services</h4>
-                            <ul className="space-y-3 text-[12px]">
-                                <li><a href="#" className="hover:text-gray-400 transition-colors">Acting Drivers</a></li>
-                                <li><a href="#" className="hover:text-gray-400 transition-colors">Local Returns</a></li>
-                                <li><a href="#" className="hover:text-gray-400 transition-colors">Outstation Returns</a></li>
-                                <li><a href="#" className="hover:text-gray-400 transition-colors">Corporate Fleet</a></li>
+                            <ul className="space-y-2.5 text-xs text-gray-300">
+                                <li><a href="#" className="hover:text-white transition-colors">Acting Drivers</a></li>
+                                <li><a href="#" className="hover:text-white transition-colors">Local Returns</a></li>
+                                <li><a href="#" className="hover:text-white transition-colors">Outstation Returns</a></li>
+                                <li><a href="#" className="hover:text-white transition-colors">Corporate Fleet</a></li>
                             </ul>
                         </div>
-                        <div className="space-y-4">
+                        <div className="lg:col-span-2 space-y-4">
                             <h4 className="text-[11px] font-bold uppercase tracking-widest text-gray-400">Resources</h4>
-                            <ul className="space-y-3 text-[12px]">
-                                <li><a href="#" className="hover:text-gray-400 transition-colors">Safety Guidelines</a></li>
-                                <li><button onClick={goToDriverLogin} className="hover:text-gray-400 transition-colors text-left cursor-pointer">Partner Portal</button></li>
-                                <li><a href="#" className="hover:text-gray-400 transition-colors">Help Center</a></li>
-                                <li><a href="#" className="hover:text-gray-400 transition-colors">Emergency</a></li>
+                            <ul className="space-y-2.5 text-xs text-gray-300">
+                                <li><a href="#" className="hover:text-white transition-colors">Safety Guidelines</a></li>
+                                <li><button onClick={goToDriverLogin} className="hover:text-white transition-colors text-left cursor-pointer">Partner Portal</button></li>
+                                <li><a href="https://snpnbc.luisant.in/" target="_blank" rel="noopener noreferrer" className="hover:text-cyan-300 transition-colors">Driver Application</a></li>
+                                <li><a href="#" className="hover:text-white transition-colors">Help Center</a></li>
+                                <li><a href="#footer-branches" className="hover:text-white transition-colors">Branches &amp; Support</a></li>
                             </ul>
                         </div>
-                        <div className="space-y-4">
+                        <div className="lg:col-span-2 space-y-4">
                             <h4 className="text-[11px] font-bold uppercase tracking-widest text-gray-400">Legal</h4>
-                            <ul className="space-y-3 text-[12px]">
-                                <li><a href="/privacy" className="hover:text-gray-400 transition-colors">Privacy Policy</a></li>
-                                <li><a href="/terms" className="hover:text-gray-400 transition-colors">Terms & Conditions</a></li>
-                                <li><a href="#" className="hover:text-gray-400 transition-colors">Refund Policy</a></li>
+                            <ul className="space-y-2.5 text-xs text-gray-300">
+                                <li><a href="/privacy" className="hover:text-white transition-colors">Privacy Policy</a></li>
+                                <li><a href="/terms" className="hover:text-white transition-colors">Terms &amp; Conditions</a></li>
+                                <li><a href="#" className="hover:text-white transition-colors">Refund Policy</a></li>
+                            </ul>
+                        </div>
+                        <div id="footer-branches" className="lg:col-span-3 space-y-4">
+                            <h4 className="text-[11px] font-bold uppercase tracking-widest text-gray-400">Branches &amp; Helpline</h4>
+                            <ul className="space-y-3 text-xs">
+                                <li className="pb-2.5 border-b border-white/10">
+                                    <div className="text-[10px] font-bold uppercase tracking-wider text-cyan-300 mb-1">Toll Free (24/7)</div>
+                                    <div className="font-bold text-white whitespace-nowrap">
+                                        <a href="tel:9945688814" className="hover:text-cyan-300 transition-colors">9945688814</a>
+                                        <span className="mx-1.5 text-sky-400/60">/</span>
+                                        <a href="tel:9945688815" className="hover:text-cyan-300 transition-colors">9945688815</a>
+                                    </div>
+                                </li>
+                                <li>
+                                    <div className="text-sky-200/70 text-[11px]">Vijaynagar Branch</div>
+                                    <a href="tel:8884555776" className="font-semibold text-white hover:text-cyan-300 transition-colors">8884555776</a>
+                                </li>
+                                <li>
+                                    <div className="text-sky-200/70 text-[11px]">Rajarajeshwarinagar Branch</div>
+                                    <a href="tel:8884555775" className="font-semibold text-white hover:text-cyan-300 transition-colors">8884555775</a>
+                                </li>
+                                <li>
+                                    <div className="text-sky-200/70 text-[11px]">Mysore Branch</div>
+                                    <a href="tel:8884774990" className="font-semibold text-white hover:text-cyan-300 transition-colors">8884774990</a>
+                                </li>
                             </ul>
                         </div>
                     </div>
-                    <div className="pt-8 border-t border-gray-900 text-[10px] text-gray-300 font-bold uppercase tracking-widest flex flex-col md:flex-row justify-between items-center gap-4">
+
+                    <div className="pt-8 border-t border-white/10 text-[10px] text-gray-400 font-semibold uppercase tracking-widest flex flex-col md:flex-row justify-between items-center gap-4">
                         <p> This is an official platform of SNPNBC Consultant and Manpower Services, <br />
 © owned by Kathariguppe Gangadharappa Chandrappa.</p>
                         <div className="flex gap-4">
