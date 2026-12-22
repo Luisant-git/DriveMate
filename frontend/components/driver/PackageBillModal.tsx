@@ -184,10 +184,10 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
       ctx.save();
       drawRoundedRect(ctx, 10, 10, width - 20, 96, 12);
       ctx.clip();
-      ctx.fillStyle = '#0B192C';
+      ctx.fillStyle = '#E6CCB2';
       ctx.fillRect(10, 10, width - 20, 96);
       ctx.restore();
-      ctx.fillStyle = '#0B192C';
+      ctx.fillStyle = '#E6CCB2';
       ctx.fillRect(10, 82, width - 20, 24);
 
       // Optional SNP Logo (wide car logo — preserve aspect ratio)
@@ -219,16 +219,16 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
       }
 
       // Subtitle under logo
-      ctx.fillStyle = '#93c5fd';
+      ctx.fillStyle = '#6B4C35';
       ctx.font = '700 11px "Segoe UI", Arial, sans-serif';
       ctx.fillText('OFFICIAL PAYMENT RECEIPT', 34, 88);
 
       // Receipt No & Date (top right)
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#3B2614';
       ctx.font = '800 19px Consolas, monospace';
       ctx.fillText(billNo, width - 32, 54);
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = '#5C3D24';
       ctx.font = '500 12px "Segoe UI", Arial, sans-serif';
       ctx.fillText(formatDateTime(bill.startDate), width - 32, 74);
       ctx.textAlign = 'left';

@@ -39,7 +39,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
             <header className="sticky top-0 z-50 bg-[#0B192C]/95 backdrop-blur-md text-white w-full border-b border-white/10">
                 {/* Slim Ice-Blue Top Helpline Bar */}
                 <div className="bg-gradient-to-r from-[#E0F2FE] via-[#F2F9FF] to-[#E0F2FE] border-b border-sky-200/90 text-[#0B192C]">
-                    <div className="max-w-7xl mx-auto px-4 md:px-10 py-1.5 flex items-center justify-between text-[11px]">
+                    <div className="px-4 md:px-12 py-1.5 flex items-center justify-between text-[11px]">
                         <span className="hidden md:inline text-slate-600 font-medium tracking-wide">
                             24/7 Verified Acting Drivers &amp; Outstation Services
                         </span>
@@ -61,7 +61,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
                     </div>
                 </div>
                 {/* Main Navigation */}
-                <div className="max-w-7xl mx-auto flex justify-between items-center px-4 md:px-10 py-3">
+                <div className="flex justify-between items-center px-4 md:px-12 py-3">
                     <div className="flex items-center cursor-pointer shrink-0" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
                         <img
                             src="/makecallsnp-logo.png"
@@ -72,8 +72,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
                     <nav className="hidden md:flex items-center gap-7">
                         <button className="text-xs uppercase tracking-[0.14em] font-semibold text-gray-200 hover:text-white transition-colors" onClick={onGetStarted}>Hire a Driver</button>
                         <button className="text-xs uppercase tracking-[0.14em] font-semibold text-gray-200 hover:text-white transition-colors" onClick={onGetStarted}>Outstation Cabs</button>
-                        <button className="text-xs uppercase tracking-[0.14em] font-semibold text-gray-200 hover:text-white transition-colors" onClick={goToDriverLogin}>Partner Program</button>
-                        <a href="https://snpnbc.luisant.in/" target="_blank" rel="noopener noreferrer" className="text-xs uppercase tracking-[0.14em] font-semibold text-cyan-200 hover:text-white transition-colors">Driver Application</a>
+                        <button className="text-xs uppercase tracking-[0.14em] font-semibold text-gray-200 hover:text-white transition-colors" onClick={goToDriverLogin}>Join as Driver</button>
+                        <a href="https://snpnbc.luisant.in/" target="_blank" rel="noopener noreferrer" className="text-xs uppercase tracking-[0.14em] font-semibold text-gray-200 hover:text-white transition-colors">Driver Application</a>
                         <button className="text-xs uppercase tracking-[0.14em] font-semibold text-gray-200 hover:text-white transition-colors" onClick={() => document.getElementById('footer-branches')?.scrollIntoView({ behavior: 'smooth' })}>Support</button>
                     </nav>
                     <div className="flex items-center gap-3 md:gap-5">
@@ -107,9 +107,9 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
                                 Outstation Cabs
                             </button>
                             <button className="text-left py-3 text-gray-800 hover:text-[#0B192C] font-semibold transition-colors border-b border-gray-100" onClick={goToDriverLogin}>
-                                Partner Program
+                                Join as Driver
                             </button>
-                            <a href="https://snpnbc.luisant.in/" target="_blank" rel="noopener noreferrer" className="text-left py-3 text-[#0B192C] hover:text-sky-700 font-semibold transition-colors border-b border-gray-100" onClick={() => setMobileMenuOpen(false)}>
+                            <a href="https://snpnbc.luisant.in/" target="_blank" rel="noopener noreferrer" className="text-left py-3 text-gray-800 hover:text-[#0B192C] font-semibold transition-colors border-b border-gray-100" onClick={() => setMobileMenuOpen(false)}>
                                 Driver Application
                             </a>
                             <button className="text-left py-3 text-gray-800 hover:text-[#0B192C] font-semibold transition-colors" onClick={() => { setMobileMenuOpen(false); document.getElementById('footer-branches')?.scrollIntoView({ behavior: 'smooth' }); }}>

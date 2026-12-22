@@ -65,12 +65,12 @@ export const generatePackageReceiptPdfBuffer = (sub) =>
       // Outer border
       doc.roundedRect(x, y, w, h, 8).strokeColor('#d1d5db').lineWidth(1).stroke();
 
-      // Navy Header
+      // Biscuit Brown Header
       doc.save();
       doc.roundedRect(x, y, w, 64, 8).clip();
-      doc.rect(x, y, w, 64).fill('#0B192C');
+      doc.rect(x, y, w, 64).fill('#E6CCB2');
       doc.restore();
-      doc.rect(x, y + 48, w, 16).fill('#0B192C');
+      doc.rect(x, y + 48, w, 16).fill('#E6CCB2');
 
       // Transparent MAKE CALL SNP Logo
       const logoPath = path.join(__dirname, '../../../frontend/public/makecallsnp-logo.png');
@@ -85,15 +85,15 @@ export const generatePackageReceiptPdfBuffer = (sub) =>
       }
 
       if (!hasLogo) {
-        doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(16).text('MAKE CALL SNP', x + 16, y + 16);
+        doc.fillColor('#3B2614').font('Helvetica-Bold').fontSize(16).text('MAKE CALL SNP', x + 16, y + 16);
       }
-      doc.fillColor('#93c5fd').font('Helvetica-Bold').fontSize(8).text('OFFICIAL PAYMENT RECEIPT', x + 16, y + 48);
+      doc.fillColor('#6B4C35').font('Helvetica-Bold').fontSize(8).text('OFFICIAL PAYMENT RECEIPT', x + 16, y + 48);
 
-      doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(13).text(billNo, x, y + 17, {
+      doc.fillColor('#3B2614').font('Helvetica-Bold').fontSize(13).text(billNo, x, y + 17, {
         width: w - 16,
         align: 'right',
       });
-      doc.fillColor('#cbd5e1').font('Helvetica').fontSize(8.5).text(formatDateTime(sub.startDate), x, y + 36, {
+      doc.fillColor('#5C3D24').font('Helvetica').fontSize(8.5).text(formatDateTime(sub.startDate), x, y + 36, {
         width: w - 16,
         align: 'right',
       });
