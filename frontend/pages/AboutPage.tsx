@@ -1,8 +1,10 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import PublicHeader from '../components/PublicHeader';
+import { User } from '../types';
 
 interface AboutPageProps {
+    currentUser?: User | null;
     onGetStarted?: () => void;
     onDriverPartner?: () => void;
 }
@@ -97,7 +99,7 @@ const WHY_BOOK_WITH_US = [
     },
 ];
 
-const AboutPage: React.FC<AboutPageProps> = ({ onGetStarted, onDriverPartner }) => {
+const AboutPage: React.FC<AboutPageProps> = ({ currentUser = null, onGetStarted, onDriverPartner }) => {
     const navigate = useNavigate();
     const goHome = () => navigate('/');
     const goToCustomerLogin = onGetStarted || (() => navigate('/customer/login'));
@@ -107,6 +109,7 @@ const AboutPage: React.FC<AboutPageProps> = ({ onGetStarted, onDriverPartner }) 
         <div className="flex flex-col min-h-screen bg-white text-black font-sans selection:bg-[#0B192C] selection:text-white overflow-x-hidden">
             <PublicHeader
                 activePage="about"
+                currentUser={currentUser}
                 onGetStarted={goToCustomerLogin}
                 onDriverPartner={goToDriverLogin}
             />

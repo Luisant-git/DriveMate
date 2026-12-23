@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PublicHeader from '../components/PublicHeader';
+import { User } from '../types';
 
 interface SupportPageProps {
+    currentUser?: User | null;
     onGetStarted?: () => void;
     onDriverPartner?: () => void;
 }
@@ -49,7 +51,7 @@ const BRANCHES = [
     },
 ];
 
-const SupportPage: React.FC<SupportPageProps> = ({ onGetStarted, onDriverPartner }) => {
+const SupportPage: React.FC<SupportPageProps> = ({ currentUser = null, onGetStarted, onDriverPartner }) => {
     const navigate = useNavigate();
     const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
 
@@ -71,6 +73,7 @@ const SupportPage: React.FC<SupportPageProps> = ({ onGetStarted, onDriverPartner
         <div className="flex flex-col min-h-screen bg-white text-black font-sans selection:bg-[#0B192C] selection:text-white overflow-x-hidden">
             <PublicHeader
                 activePage="support"
+                currentUser={currentUser}
                 onGetStarted={goToCustomerLogin}
                 onDriverPartner={goToDriverLogin}
             />
