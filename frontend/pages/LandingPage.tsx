@@ -1,22 +1,98 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import carlogo from '../assets/carlogo.png';
+import snpSplashLogo from '../assets/snp-splash-logo.png';
 import PublicHeader from '../components/PublicHeader';
+import { User } from '../types';
+
+const VEHICLE_FLEET = [
+    {
+        name: 'Hatchback',
+        models: 'Swift, i20',
+        image: '/assets/images/fleet/mini.jpg',
+    },
+    {
+        name: 'Sedan',
+        models: 'Dzire, City',
+        image: '/assets/images/fleet/sedan.jpg',
+    },
+    {
+        name: 'SUV',
+        models: 'Creta, Thar',
+        image: '/assets/images/fleet/suv.png',
+    },
+    {
+        name: 'MPV',
+        models: 'Innova, XL6',
+        image: '/assets/images/fleet/mpv.jpg',
+    },
+    {
+        name: 'Mini Vehicles',
+        models: 'Tiago, Alto',
+        image: '/assets/images/fleet/compact.jpg',
+    },
+    {
+        name: 'Luxury Vehicles',
+        models: 'Mercedes, BMW',
+        image: '/assets/images/fleet/luxury.jpg',
+    },
+    {
+        name: 'Premium Outstation',
+        models: 'Fortuner, Crysta',
+        image: '/travel_hero.png',
+    },
+];
 
 interface LandingPageProps {
+    currentUser?: User | null;
     onGetStarted: () => void;
     onDriverPartner?: () => void;
 }
 
 let hasShownLandingSplash = false;
 
-const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner }) => {
+const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStarted, onDriverPartner }) => {
     const navigate = useNavigate();
     const location = useLocation();
     const goToDriverLogin = onDriverPartner || (() => navigate('/driver/login'));
     const [activeTab, setActiveTab] = useState<'local' | 'outstation'>('local');
     const [showSplash, setShowSplash] = useState(() => !hasShownLandingSplash);
     const [splashFading, setSplashFading] = useState(false);
+    const [fleetIndex, setFleetIndex] = useState(0);
+    const [fleetPaused, setFleetPaused] = useState(false);
+    const fleetCarouselRef = useRef<HTMLDivElement | null>(null);
+
+    const scrollToFleetCard = (index: number) => {
+        const container = fleetCarouselRef.current;
+        if (!container) return;
+        const wrapped = (index + VEHICLE_FLEET.length) % VEHICLE_FLEET.length;
+        setFleetIndex(wrapped);
+        const cardEl = container.children[wrapped] as HTMLElement | undefined;
+        if (cardEl) {
+            container.scrollTo({
+                left: cardEl.offsetLeft - container.offsetLeft,
+                behavior: 'smooth',
+            });
+        }
+    };
+
+    useEffect(() => {
+        if (fleetPaused) return;
+        const timer = setInterval(() => {
+            setFleetIndex((prev) => {
+                const next = (prev + 1) % VEHICLE_FLEET.length;
+                const container = fleetCarouselRef.current;
+                const cardEl = container?.children[next] as HTMLElement | undefined;
+                if (container && cardEl) {
+                    container.scrollTo({
+                        left: cardEl.offsetLeft - container.offsetLeft,
+                        behavior: 'smooth',
+                    });
+                }
+                return next;
+            });
+        }, 4200);
+        return () => clearInterval(timer);
+    }, [fleetPaused]);
 
     useEffect(() => {
         if (!showSplash) return;
@@ -45,20 +121,19 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
                         setSplashFading(true);
                         setTimeout(() => setShowSplash(false), 250);
                     }}
-                    className={`fixed inset-0 z-[100] bg-gradient-to-b from-[#F4F9FF] via-white to-[#EEF6FF] flex flex-col items-center justify-center px-6 transition-opacity duration-300 cursor-pointer ${
-                        splashFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                    }`}
+                    className={`fixed inset-0 z-[100] bg-white flex flex-col items-center justify-center px-6 transition-opacity duration-300 cursor-pointer ${splashFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                        }`}
                 >
-                    <div className="flex flex-col items-center gap-5 animate-splash-logo">
+                    <div className="flex flex-col items-center gap-3.5 animate-splash-logo">
                         <img
-                            src={carlogo}
-                            alt="MAKE CALL SNP"
-                            className="w-56 sm:w-72 md:w-80 h-auto object-contain drop-shadow-sm"
+                            src={snpSplashLogo}
+                            alt="SNP - Work is Worship"
+                            className="w-32 sm:w-40 md:w-44 h-auto object-contain mix-blend-multiply"
                         />
-                        <div className="w-40 sm:w-48 h-1 bg-sky-100 rounded-full overflow-hidden">
+                        <div className="w-28 sm:w-32 h-1 bg-sky-100 rounded-full overflow-hidden">
                             <div className="w-full h-full bg-gradient-to-r from-[#0B192C] via-sky-500 to-cyan-400 animate-splash-progress" />
                         </div>
-                        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#0B192C]/70 text-center">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#0B192C]/70 text-center">
                             MAKE CALL SNP
                         </p>
                     </div>
@@ -87,6 +162,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
             </div>
             <PublicHeader
                 activePage="home"
+                currentUser={currentUser}
                 onGetStarted={onGetStarted}
                 onDriverPartner={goToDriverLogin}
             />
@@ -121,7 +197,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
                     </svg>
 
                     {/* Hero Content */}
-                    <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 md:px-12 pt-7 pb-5 sm:pt-9 sm:pb-6 md:py-20 lg:py-24">
+                    <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 md:px-12 pt-12 pb-6 sm:pt-14 sm:pb-8 md:py-20 lg:py-24">
                         <div className="max-w-md lg:max-w-lg space-y-3 sm:space-y-4 text-center md:text-left mx-auto md:mx-0">
                             <h1 className="text-[28px] sm:text-4xl lg:text-5xl font-bold leading-[1.12] tracking-tight text-white">
                                 Professional Drivers,<br className="hidden sm:block" /> At Your Service.
@@ -157,96 +233,125 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
                     </div>
                 </section>
 
-                {/* Services Section */}
-                <section className="bg-gray-50 px-4 sm:px-6 md:px-12 py-8 sm:py-10 md:py-12 border-y border-gray-100">
+                {/* Services Section (Uber Overlapping Icon Card Layout) */}
+                <section className="bg-white text-black px-4 sm:px-6 md:px-12 py-14 sm:py-16 md:py-20 border-t border-gray-100">
                     <div className="max-w-6xl mx-auto">
-                        <div className="mb-6 sm:mb-8 text-center md:text-left">
-                            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-sky-700">What We Do</span>
-                            <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tighter text-[#0B192C] mt-1">Our Services</h2>
+                        <div className="mb-10 sm:mb-12 text-center md:text-left">
+                            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-sky-700">
+                                What We Do
+                            </span>
+                            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[#0B192C] mt-1.5">
+                                Our Services
+                            </h2>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-5">
-                            <div className="lg:col-span-2 group bg-white p-5 sm:p-6 rounded-2xl border border-gray-200/90 shadow-2xs hover:shadow-md hover:border-gray-300 transition-all duration-200 flex flex-col">
-                                <div className="w-11 h-11 bg-[#0B192C] text-cyan-300 flex items-center justify-center rounded-xl mb-4 group-hover:scale-105 transition-transform shadow-xs">
-                                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                        <circle cx="12" cy="12" r="9" />
-                                        <circle cx="12" cy="12" r="2.5" />
-                                        <path d="M12 3v6.5" />
-                                        <path d="M4.2 16.5l5.6-3.2" />
-                                        <path d="M19.8 16.5l-5.6-3.2" />
-                                    </svg>
+                        <div className="flex flex-wrap justify-center gap-x-8 gap-y-12">
+                            {[
+                                {
+                                    title: 'Acting & Doorstep Driver Services',
+                                    image: '/assets/images/services/acting-driver.jpg',
+                                    imgClass: 'object-center',
+                                    description:
+                                        'Verified, experienced drivers dispatched straight to your doorstep in Bengaluru for daily commutes, office travel, late-night returns, and outstation trips.',
+                                    icon: (
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                                            <circle cx="12" cy="12" r="9" />
+                                            <circle cx="12" cy="12" r="2.5" />
+                                            <path d="M12 3v6.5" />
+                                            <path d="M4.2 16.5l5.6-3.2" />
+                                            <path d="M19.8 16.5l-5.6-3.2" />
+                                        </svg>
+                                    ),
+                                },
+                                {
+                                    title: 'Valet Parking Services',
+                                    image: '/assets/images/services/valet-parking.jpg',
+                                    imgClass: 'object-center',
+                                    description:
+                                        'Trained, uniformed attendants who manage guest vehicle parking smoothly and safely for weddings, corporate events, hotels, and restaurants.',
+                                    icon: (
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                                            <rect x="3" y="3" width="18" height="18" rx="3" />
+                                            <path d="M9 17V7h4a3 3 0 0 1 0 6H9" />
+                                        </svg>
+                                    ),
+                                },
+                                {
+                                    title: 'Tours & Travels',
+                                    image: '/assets/images/services/tours-travels.jpg',
+                                    imgClass: 'object-center',
+                                    description:
+                                        'Hassle-free travel coordination and vehicle arrangements for local city rides, corporate transport, and outstation journeys across Karnataka and beyond.',
+                                    icon: (
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                                            <circle cx="12" cy="10" r="3" />
+                                        </svg>
+                                    ),
+                                },
+                                {
+                                    title: 'Consultancy & Job Placement',
+                                    image: '/assets/images/services/job-placement.jpg',
+                                    imgClass: 'object-center',
+                                    description:
+                                        'Reliable recruitment support connecting job seekers with suitable openings and helping employers hire screened candidates across industries.',
+                                    icon: (
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                                            <rect x="2" y="7" width="20" height="14" rx="2" />
+                                            <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
+                                            <path d="M2 13h20" />
+                                        </svg>
+                                    ),
+                                },
+                                {
+                                    title: 'Manpower Supply',
+                                    image: '/assets/images/services/manpower.jpg',
+                                    imgClass: 'object-top',
+                                    description:
+                                        'Dependable blue-collar, operational, and support staff supplied on demand for offices, residential communities, and commercial establishments.',
+                                    icon: (
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                            <circle cx="9" cy="7" r="4" />
+                                            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                        </svg>
+                                    ),
+                                },
+                            ].map((service) => (
+                                <div
+                                    key={service.title}
+                                    className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.35rem)] group flex flex-col"
+                                >
+                                    <div className="relative pl-5 sm:pl-6">
+                                        <div className="w-full aspect-[16/10] rounded-xl overflow-hidden bg-[#F4F9FF] border border-sky-100">
+                                            <img
+                                                src={service.image}
+                                                alt={service.title}
+                                                className={`w-full h-full object-cover ${service.imgClass} group-hover:scale-105 transition-transform duration-500`}
+                                            />
+                                        </div>
+                                        <div className="absolute -bottom-4 left-0 z-10 w-14 h-14 sm:w-16 sm:h-16 bg-[#0B192C] text-white rounded-xl shadow-lg ring-4 ring-white flex items-center justify-center">
+                                            {service.icon}
+                                        </div>
+                                    </div>
+                                    <h3 className="text-lg sm:text-xl font-bold text-[#0B192C] mt-7 mb-2">
+                                        {service.title}
+                                    </h3>
+                                    <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
+                                        {service.description}
+                                    </p>
                                 </div>
-                                <h3 className="text-lg font-bold text-[#0B192C] mb-2">Acting &amp; Doorstep Driver Services</h3>
-                                <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                                    Verified, experienced drivers dispatched straight to your doorstep in Bengaluru for daily commutes, office travel, late-night returns, and outstation trips.
-                                </p>
-                            </div>
-
-                            <div className="lg:col-span-2 group bg-white p-5 sm:p-6 rounded-2xl border border-gray-200/90 shadow-2xs hover:shadow-md hover:border-gray-300 transition-all duration-200 flex flex-col">
-                                <div className="w-11 h-11 bg-[#0B192C] text-cyan-300 flex items-center justify-center rounded-xl mb-4 group-hover:scale-105 transition-transform shadow-xs">
-                                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                        <rect x="3" y="3" width="18" height="18" rx="3" />
-                                        <path d="M9 17V7h4a3 3 0 0 1 0 6H9" />
-                                    </svg>
-                                </div>
-                                <h3 className="text-lg font-bold text-[#0B192C] mb-2">Valet Parking Services</h3>
-                                <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                                    Trained, uniformed attendants who manage guest vehicle parking smoothly and safely for weddings, corporate events, hotels, and restaurants.
-                                </p>
-                            </div>
-
-                            <div className="lg:col-span-2 group bg-white p-5 sm:p-6 rounded-2xl border border-gray-200/90 shadow-2xs hover:shadow-md hover:border-gray-300 transition-all duration-200 flex flex-col">
-                                <div className="w-11 h-11 bg-[#0B192C] text-cyan-300 flex items-center justify-center rounded-xl mb-4 group-hover:scale-105 transition-transform shadow-xs">
-                                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" />
-                                        <circle cx="7" cy="17" r="2" />
-                                        <path d="M9 17h6" />
-                                        <circle cx="17" cy="17" r="2" />
-                                    </svg>
-                                </div>
-                                <h3 className="text-lg font-bold text-[#0B192C] mb-2">Tours &amp; Travels</h3>
-                                <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                                    Hassle-free travel coordination and vehicle arrangements for local city rides, corporate transport, and outstation journeys across Karnataka and beyond.
-                                </p>
-                            </div>
-
-                            <div className="lg:col-span-3 group bg-white p-5 sm:p-6 rounded-2xl border border-gray-200/90 shadow-2xs hover:shadow-md hover:border-gray-300 transition-all duration-200 flex flex-col">
-                                <div className="w-11 h-11 bg-[#0B192C] text-cyan-300 flex items-center justify-center rounded-xl mb-4 group-hover:scale-105 transition-transform shadow-xs">
-                                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                        <rect x="2" y="7" width="20" height="14" rx="2" />
-                                        <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
-                                        <path d="M2 13h20" />
-                                    </svg>
-                                </div>
-                                <h3 className="text-lg font-bold text-[#0B192C] mb-2">Consultancy &amp; Job Placement</h3>
-                                <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                                    Reliable recruitment support connecting job seekers with suitable openings and helping employers hire screened candidates across industries.
-                                </p>
-                            </div>
-
-                            <div className="sm:col-span-2 lg:col-span-3 group bg-white p-5 sm:p-6 rounded-2xl border border-gray-200/90 shadow-2xs hover:shadow-md hover:border-gray-300 transition-all duration-200 flex flex-col">
-                                <div className="w-11 h-11 bg-[#0B192C] text-cyan-300 flex items-center justify-center rounded-xl mb-4 group-hover:scale-105 transition-transform shadow-xs">
-                                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                                        <circle cx="9" cy="7" r="4" />
-                                        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                                    </svg>
-                                </div>
-                                <h3 className="text-lg font-bold text-[#0B192C] mb-2">Manpower Supply</h3>
-                                <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                                    Dependable blue-collar, operational, and support staff supplied on demand for offices, residential communities, and commercial establishments.
-                                </p>
-                            </div>
+                            ))}
                         </div>
                     </div>
                 </section>
 
                 {/* Interactive Booking Hub */}
-                <section className="bg-[#FAFAFA] px-4 sm:px-6 md:px-12 py-8 sm:py-10 md:py-12 border-t border-gray-100">
+                <section className="bg-[#FAFAFA] px-4 sm:px-6 md:px-12 py-12 sm:py-16 md:py-20 border-t border-gray-100">
                     <div className="max-w-6xl mx-auto">
 
                         {/* Search & Category Header */}
-                        <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 sm:mb-8 gap-4 sm:gap-6">
+                        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 sm:mb-10 gap-5 sm:gap-6">
                             <div className="max-w-xl w-full">
                                 <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tighter mb-3 sm:mb-4">Where are you going?</h2>
                                 <div className="flex bg-white rounded-2xl p-1.5 shadow-sm border border-gray-100 items-center gap-1.5 sm:gap-2 group hover:border-[#0B192C] transition-all">
@@ -377,14 +482,14 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
                 </section>
 
                 {/* Driver CTA Section */}
-                <section className="bg-white px-4 sm:px-6 md:px-12 py-8 sm:py-10 md:py-12 overflow-hidden relative">
-                    <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center gap-6 sm:gap-8 md:gap-10">
+                <section className="bg-[#0B192C] text-white px-4 sm:px-6 md:px-12 py-12 sm:py-16 md:py-20 overflow-hidden relative">
+                    <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center gap-8 md:gap-12">
                         <div className="flex-1 relative z-10 text-center md:text-left">
-                            <h2 className="text-2xl sm:text-4xl md:text-5xl font-semibold mb-3 sm:mb-4 tracking-tighter">Become a Partner</h2>
-                            <p className="text-sm sm:text-base md:text-lg text-gray-600 mb-5 sm:mb-6 max-w-md mx-auto md:mx-0">
+                            <h2 className="text-2xl sm:text-4xl md:text-5xl font-semibold mb-3 sm:mb-4 tracking-tighter text-white">Become a Partner</h2>
+                            <p className="text-sm sm:text-base md:text-lg text-gray-300 mb-5 sm:mb-6 max-w-md mx-auto md:mx-0">
                                 Join the network of 5,000+ drivers and earn on your own terms. Flexible hours and weekly payouts.
                             </p>
-                            <button className="w-full sm:w-auto bg-[#0B192C] text-white px-8 py-3.5 rounded-sm text-[12px] font-bold uppercase tracking-widest hover:bg-[#1E3E62] transition-all shadow-xl cursor-pointer" onClick={goToDriverLogin}>
+                            <button className="inline-flex items-center justify-center bg-amber-400 hover:bg-amber-300 text-[#0B192C] px-6 sm:px-8 py-2.5 sm:py-3.5 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all shadow-xl cursor-pointer" onClick={goToDriverLogin}>
                                 Join As Partner
                             </button>
                         </div>
@@ -392,31 +497,31 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
                             <img
                                 src="/assets/images/partner-hero.png"
                                 alt="Driver Partner View"
-                                className="w-full rounded-2xl object-cover h-[210px] sm:h-[240px] md:h-[300px] shadow-2xl md:rotate-2 md:hover:rotate-0 transition-transform duration-500"
+                                className="w-full rounded-2xl object-cover h-[210px] sm:h-[240px] md:h-[300px] shadow-2xl border border-white/15 md:rotate-2 md:hover:rotate-0 transition-transform duration-500"
                             />
                         </div>
                     </div>
                 </section>
 
                 {/* App Promo */}
-                <section id="app-promo" className="bg-gray-50 px-4 sm:px-6 md:px-12 py-10 sm:py-12 md:py-14">
+                <section id="app-promo" className="bg-gray-50 px-4 sm:px-6 md:px-12 py-12 sm:py-16 md:py-20">
                     <div className="max-w-6xl mx-auto">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 md:gap-8">
-                            <div onClick={goToDriverLogin} className="p-5 sm:p-6 md:p-8 bg-white rounded-2xl border border-gray-200/90 hover:border-gray-300 shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group cursor-pointer">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8">
+                            <div onClick={() => navigate('/download-app?type=driver')} className="p-5 sm:p-6 md:p-8 bg-white rounded-2xl border border-gray-200/90 hover:border-gray-300 shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group cursor-pointer">
                                 <div>
-                                    <div className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">Mobile First</div>
+                                    <div className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">For Drivers</div>
                                     <h3 className="text-xl md:text-2xl font-semibold mb-2 text-black">Partner App</h3>
                                     <p className="text-sm md:text-base text-gray-500 mb-6 leading-relaxed">Manage your fleet and bookings on the go with real-time analytics.</p>
                                 </div>
                                 <div>
                                     <span className="inline-flex items-center gap-2.5 bg-[#0B192C] group-hover:bg-[#1E3E62] text-white px-6 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all shadow-sm">
-                                        Join As Partner <span className="text-base leading-none group-hover:translate-x-1 transition-transform">→</span>
+                                        Download Driver App <span className="text-base leading-none group-hover:translate-x-1 transition-transform">→</span>
                                     </span>
                                 </div>
                             </div>
-                            <div onClick={onGetStarted} className="p-5 sm:p-6 md:p-8 bg-white rounded-2xl border border-gray-200/90 hover:border-gray-300 shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group cursor-pointer">
+                            <div onClick={() => navigate('/download-app?type=customer')} className="p-5 sm:p-6 md:p-8 bg-white rounded-2xl border border-gray-200/90 hover:border-gray-300 shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group cursor-pointer">
                                 <div>
-                                    <div className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">User First</div>
+                                    <div className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">For Customers</div>
                                     <h3 className="text-xl md:text-2xl font-semibold mb-2 text-black">Customer App</h3>
                                     <p className="text-sm md:text-base text-gray-500 mb-6 leading-relaxed">Book, track and pay seamlessly. Get your driver in minutes.</p>
                                 </div>
@@ -426,6 +531,90 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onDriverPartner
                                     </span>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </section>
+
+                {/* Vehicle Fleet Carousel */}
+                <section
+                    className="bg-white px-4 sm:px-6 md:px-12 py-12 sm:py-16 md:py-20 border-t border-gray-100"
+                    onMouseEnter={() => setFleetPaused(true)}
+                    onMouseLeave={() => setFleetPaused(false)}
+                    onTouchStart={() => setFleetPaused(true)}
+                >
+                    <div className="max-w-6xl mx-auto">
+                        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                            <div className="text-center sm:text-left">
+                                <span className="inline-block text-[11px] font-bold uppercase tracking-[0.2em] text-sky-700 bg-sky-50 border border-sky-200 px-3.5 py-1 rounded-full">
+                                    Vehicle Segments
+                                </span>
+                                <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tighter text-[#0B192C] mt-2.5">
+                                    Vehicles We Serve
+                                </h2>
+                                <p className="text-xs sm:text-sm text-gray-600 mt-1.5 max-w-xl">
+                                    Verified acting drivers and cab services across mini hatchbacks, sedans, SUVs, MPVs, and luxury vehicles.
+                                </p>
+                            </div>
+
+                            <div className="flex items-center justify-center sm:justify-end gap-2 shrink-0">
+                                <button
+                                    type="button"
+                                    aria-label="Previous vehicle"
+                                    onClick={() => scrollToFleetCard(fleetIndex - 1)}
+                                    className="w-10 h-10 rounded-full border border-gray-200 bg-white hover:bg-[#0B192C] hover:text-white hover:border-[#0B192C] text-[#0B192C] flex items-center justify-center transition-all shadow-2xs cursor-pointer"
+                                >
+                                    ←
+                                </button>
+                                <button
+                                    type="button"
+                                    aria-label="Next vehicle"
+                                    onClick={() => scrollToFleetCard(fleetIndex + 1)}
+                                    className="w-10 h-10 rounded-full border border-gray-200 bg-white hover:bg-[#0B192C] hover:text-white hover:border-[#0B192C] text-[#0B192C] flex items-center justify-center transition-all shadow-2xs cursor-pointer"
+                                >
+                                    →
+                                </button>
+                            </div>
+                        </div>
+
+                        <div
+                            ref={fleetCarouselRef}
+                            className="flex gap-4 sm:gap-5 overflow-x-auto scroll-smooth snap-x snap-mandatory scrollbar-hide pb-2"
+                        >
+                            {VEHICLE_FLEET.map((vehicle) => (
+                                <div
+                                    key={vehicle.name}
+                                    onClick={onGetStarted}
+                                    className="shrink-0 w-[68%] sm:w-[40%] md:w-[30%] lg:w-[23.5%] snap-start group bg-white rounded-2xl border border-gray-200/90 hover:border-sky-300 p-3.5 sm:p-4 shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col items-center text-center cursor-pointer"
+                                >
+                                    <div className="w-full aspect-[16/10] rounded-xl overflow-hidden mb-3 bg-[#0B192C]/5 border border-gray-100">
+                                        <img
+                                            src={vehicle.image}
+                                            alt={vehicle.name}
+                                            className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                                        />
+                                    </div>
+                                    <h3 className="text-sm sm:text-base font-bold text-[#0B192C] group-hover:text-sky-700 transition-colors">
+                                        {vehicle.name}
+                                    </h3>
+                                    <p className="text-xs text-gray-500 mt-0.5">
+                                        {vehicle.models}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Carousel Indicators */}
+                        <div className="flex items-center justify-center gap-2 mt-6">
+                            {VEHICLE_FLEET.map((vehicle, idx) => (
+                                <button
+                                    key={vehicle.name}
+                                    type="button"
+                                    aria-label={`View ${vehicle.name}`}
+                                    onClick={() => scrollToFleetCard(idx)}
+                                    className={`h-2 rounded-full transition-all cursor-pointer ${fleetIndex === idx ? 'w-7 bg-[#0B192C]' : 'w-2 bg-gray-300 hover:bg-gray-400'
+                                        }`}
+                                />
+                            ))}
                         </div>
                     </div>
                 </section>
