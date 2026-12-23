@@ -45,30 +45,30 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
         <header className="sticky top-0 z-50 bg-[#0B192C]/95 backdrop-blur-md text-white w-full border-b border-white/10">
             {/* Slim Ice-Blue Top Helpline Bar */}
             <div className="bg-gradient-to-r from-[#E0F2FE] via-[#F2F9FF] to-[#E0F2FE] border-b border-sky-200/90 text-[#0B192C]">
-                <div className="px-3 sm:px-6 md:px-12 py-1.5 flex flex-col gap-1.5 md:grid md:grid-cols-3 md:items-center text-[11px]">
-                    <div className="flex items-center justify-between md:justify-start gap-2">
+                <div className="px-2.5 sm:px-6 md:px-12 py-1 sm:py-1.5 flex flex-col gap-1 md:grid md:grid-cols-3 md:items-center text-[10px] sm:text-[11px]">
+                    <div className="flex flex-wrap items-center justify-between md:justify-start gap-x-2 gap-y-1">
                         <button
                             type="button"
                             onClick={() => handleNav(() => navigate('/admin/login'))}
-                            className="inline-flex items-center gap-1 bg-[#0B192C]/10 hover:bg-[#0B192C] hover:text-white text-[#0B192C] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full text-[10px] transition-colors whitespace-nowrap cursor-pointer"
+                            className="inline-flex items-center gap-1 bg-[#0B192C]/10 hover:bg-[#0B192C] hover:text-white text-[#0B192C] font-bold uppercase tracking-wider px-2 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] transition-colors whitespace-nowrap cursor-pointer shrink-0"
                         >
                             Admin Login
                         </button>
-                        <div className="flex md:hidden items-center gap-1.5">
-                            <span className="inline-flex items-center gap-1 bg-gradient-to-r from-[#0B192C] to-[#163A5F] text-cyan-200 font-bold uppercase tracking-[0.1em] px-2 py-0.5 rounded-full text-[9px] whitespace-nowrap">
+                        <div className="flex md:hidden flex-wrap items-center justify-end gap-x-1 gap-y-0.5">
+                            <span className="inline-flex items-center gap-1 bg-gradient-to-r from-[#0B192C] to-[#163A5F] text-cyan-200 font-bold uppercase tracking-[0.08em] px-1.5 py-0.5 rounded-full text-[8.5px] whitespace-nowrap">
                                 Toll Free
                             </span>
-                            <a href="tel:9945688814" className="text-[11px] font-extrabold tracking-wide text-[#0B192C] whitespace-nowrap">
+                            <a href="tel:9945688814" className="text-[10px] sm:text-[11px] font-extrabold tracking-wide text-[#0B192C] whitespace-nowrap">
                                 9945688814
                             </a>
                             <span className="text-sky-500 font-extrabold">·</span>
-                            <a href="tel:9945688815" className="text-[11px] font-extrabold tracking-wide text-[#0B192C] whitespace-nowrap">
+                            <a href="tel:9945688815" className="text-[10px] sm:text-[11px] font-extrabold tracking-wide text-[#0B192C] whitespace-nowrap">
                                 9945688815
                             </a>
                         </div>
                     </div>
 
-                    <span className="text-center font-bold text-[#0B192C] tracking-wide text-[11px] md:text-xs">
+                    <span className="text-center font-bold text-[#0B192C] tracking-wide text-[10px] sm:text-[11px] md:text-xs leading-tight border-t border-sky-200/70 pt-0.5 md:border-t-0 md:pt-0">
                         24/7 Verified Acting Drivers &amp; Taxi Services
                     </span>
 
@@ -91,7 +91,7 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
             </div>
 
             {/* Main Navigation */}
-            <div className="flex justify-between items-center gap-2 px-3 sm:px-6 md:px-10 xl:px-12 py-2.5 sm:py-3">
+            <div className="flex justify-between items-center gap-1.5 sm:gap-2 px-2.5 sm:px-6 md:px-10 xl:px-12 py-2 sm:py-3">
                 <div
                     className="flex items-center cursor-pointer shrink-0"
                     onClick={() => handleNav(handleGoHome)}
@@ -99,7 +99,7 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                     <img
                         src="/makecallsnp-logo.png"
                         alt="MAKE CALL SNP"
-                        className="h-7 sm:h-9 md:h-10 w-auto max-w-[100px] sm:max-w-[135px] md:max-w-none object-contain"
+                        className="h-6 min-[380px]:h-7 sm:h-9 md:h-10 w-auto max-w-[82px] min-[380px]:max-w-[100px] sm:max-w-[135px] md:max-w-none object-contain"
                     />
                 </div>
 
@@ -166,13 +166,13 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                     </button>
                 </nav>
 
-                <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3 shrink-0">
+                <div className="flex items-center gap-1 min-[380px]:gap-1.5 sm:gap-2.5 md:gap-3 shrink-0">
                     <button
                         type="button"
                         onClick={handleDownloadApp}
-                        className="inline-flex items-center gap-1 sm:gap-1.5 bg-amber-400 hover:bg-amber-300 text-[#0B192C] px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-xs font-extrabold uppercase tracking-wider transition-all shadow-sm whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1 sm:gap-1.5 bg-amber-400 hover:bg-amber-300 text-[#0B192C] px-2 min-[380px]:px-2.5 sm:px-3.5 py-1 sm:py-2 rounded-full text-[9px] min-[380px]:text-[10px] sm:text-xs font-extrabold uppercase tracking-wide sm:tracking-wider transition-all shadow-sm whitespace-nowrap cursor-pointer"
                     >
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                             <polyline points="7 10 12 15 17 10" />
                             <line x1="12" y1="15" x2="12" y2="3" />
@@ -186,7 +186,7 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                             onClick={() => handleNav(goToPortal)}
                             title={currentUser.name || 'Account'}
                             aria-label={`Open portal for ${currentUser.name || 'User'}`}
-                            className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white text-[#0B192C] font-extrabold text-xs sm:text-sm flex items-center justify-center shadow-sm ring-2 ring-cyan-300/70 hover:ring-cyan-300 transition-all cursor-pointer shrink-0"
+                            className="relative w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-white text-[#0B192C] font-extrabold text-xs sm:text-sm flex items-center justify-center shadow-sm ring-2 ring-cyan-300/70 hover:ring-cyan-300 transition-all cursor-pointer shrink-0"
                         >
                             {userInitial}
                             <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-cyan-400 rounded-full border-2 border-[#0B192C]" />
@@ -200,7 +200,7 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                                 Log in
                             </button>
                             <button
-                                className="text-[10px] sm:text-xs uppercase tracking-wider bg-white text-[#0B192C] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-sm font-bold hover:bg-gray-100 transition-all shadow-sm whitespace-nowrap cursor-pointer"
+                                className="text-[9.5px] min-[380px]:text-[10px] sm:text-xs uppercase tracking-wider bg-white text-[#0B192C] px-2 min-[380px]:px-2.5 sm:px-4 py-1 sm:py-2 rounded-sm font-bold hover:bg-gray-100 transition-all shadow-sm whitespace-nowrap cursor-pointer"
                                 onClick={onGetStarted}
                             >
                                 Sign up
