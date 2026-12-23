@@ -205,18 +205,25 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                             <p className="text-xs sm:text-base text-gray-200 leading-relaxed max-w-sm sm:max-w-md mx-auto md:mx-0">
                                 Book verified acting drivers for your personal vehicle or premium outstation returns. Transparent upfront pricing, zero hidden fees.
                             </p>
-                            <div className="grid grid-cols-2 sm:flex sm:flex-row gap-2.5 sm:gap-3 pt-1.5 justify-center md:justify-start max-w-xs sm:max-w-none mx-auto md:mx-0">
+                            <div className="grid grid-cols-2 sm:flex sm:flex-row gap-2.5 sm:gap-3 pt-1.5 justify-center md:justify-start max-w-sm sm:max-w-none mx-auto md:mx-0">
                                 <button
-                                    className="bg-amber-400 hover:bg-amber-300 text-[#0B192C] px-4 sm:px-7 py-2.5 sm:py-3 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all shadow-lg cursor-pointer whitespace-nowrap"
-                                    onClick={onGetStarted}
+                                    type="button"
+                                    className="inline-flex items-center justify-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-[#0B192C] px-3 sm:px-6 py-2.5 sm:py-3 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all shadow-lg cursor-pointer whitespace-nowrap"
+                                    onClick={() => navigate('/download-app')}
                                 >
-                                    Book Driver
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                        <polyline points="7 10 12 15 17 10" />
+                                        <line x1="12" y1="15" x2="12" y2="3" />
+                                    </svg>
+                                    Download App
                                 </button>
                                 <button
-                                    className="bg-white hover:bg-gray-100 text-[#0B192C] px-4 sm:px-7 py-2.5 sm:py-3 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all shadow-lg cursor-pointer whitespace-nowrap"
+                                    type="button"
+                                    className="bg-white hover:bg-gray-100 text-[#0B192C] px-3 sm:px-7 py-2.5 sm:py-3 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all shadow-lg cursor-pointer whitespace-nowrap"
                                     onClick={onGetStarted}
                                 >
-                                    Outstation
+                                    Book Driver Now
                                 </button>
                             </div>
                         </div>
