@@ -99,7 +99,7 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                     <img
                         src="/makecallsnp-logo.png"
                         alt="MAKE CALL SNP"
-                        className="h-6 min-[380px]:h-7 sm:h-9 md:h-10 w-auto max-w-[82px] min-[380px]:max-w-[100px] sm:max-w-[135px] md:max-w-none object-contain"
+                        className="h-9 min-[380px]:h-10 sm:h-10 md:h-11 w-auto max-w-[125px] min-[380px]:max-w-[148px] sm:max-w-[165px] md:max-w-none object-contain"
                     />
                 </div>
 
