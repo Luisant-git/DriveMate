@@ -56,19 +56,14 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser, onLogout, onSwit
             <UberLanguageSelector variant={isCustomer ? 'customer' : 'navbar'} />
             {currentUser && (
               <>
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <span className={`hidden md:block text-sm font-bold ${
-                    isCustomer ? 'text-[#0F172A]' : 'text-white font-medium'
-                  }`}>
-                    {currentUser.name || 'User'}
-                  </span>
+                <div className="flex items-center gap-2 sm:gap-3" title={currentUser.name || 'User'}>
                   <div className="relative">
                     <div className={`h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm ${
                       isCustomer 
                         ? 'bg-[#F1F5F9] text-[#0F172A] border border-[#E2E8F0] ring-2 ring-[#009EFF]/20' 
                         : 'bg-white text-black'
                     }`}>
-                      {currentUser.name?.[0] || 'U'}
+                      {(currentUser.name?.trim()?.[0] || 'U').toUpperCase()}
                     </div>
                     {isCustomer && (
                       <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-[#009EFF] rounded-full border-2 border-white" title="Active"></span>
