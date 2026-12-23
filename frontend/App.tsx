@@ -16,9 +16,13 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'r
 import { logout, getProfile } from './api/auth';
 import { getLeadProfile } from './api/lead';
 import LandingPage from './pages/LandingPage';
+import TaxiService from './pages/TaxiService';
+import AboutPage from './pages/AboutPage';
+import SupportPage from './pages/SupportPage';
 import PrivacyPage from './pages/privacy';
 import TermsPage from './pages/terms';
 import { LanguageProvider } from './context/LanguageContext';
+import carlogo from './assets/carlogo.png';
 
 const AuthLayout: React.FC<{ children: React.ReactNode, wide?: boolean }> = ({ children, wide }) => (
   <div
@@ -121,8 +125,12 @@ const App: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[#0B192C] border-t-transparent rounded-full animate-spin"></div>
+      <div className="min-h-screen bg-gradient-to-b from-[#F4F9FF] via-white to-[#EEF6FF] flex flex-col items-center justify-center px-6">
+        <img
+          src={carlogo}
+          alt="SNP Car Logo"
+          className="w-52 sm:w-64 md:w-72 h-auto object-contain animate-pulse"
+        />
       </div>
     );
   }
@@ -130,6 +138,9 @@ const App: React.FC = () => {
   return (
     <Routes>
       <Route path="/" element={<LandingPage onGetStarted={() => navigate('/customer/login')} onDriverPartner={() => navigate('/driver/login')} />} />
+      <Route path="/taxi-service" element={<TaxiService onGetStarted={() => navigate('/customer/login')} onDriverPartner={() => navigate('/driver/login')} />} />
+      <Route path="/about" element={<AboutPage onGetStarted={() => navigate('/customer/login')} onDriverPartner={() => navigate('/driver/login')} />} />
+      <Route path="/support" element={<SupportPage onGetStarted={() => navigate('/customer/login')} onDriverPartner={() => navigate('/driver/login')} />} />
       
       {/* Auth Routes */}
       <Route path="/login" element={<Navigate to="/customer/login" replace />} />
