@@ -63,15 +63,14 @@ export const DownloadAppPage: React.FC<DownloadAppPageProps> = ({
                             <span className="text-xs leading-none">→</span>
                         </button>
 
-                        <a
-                            href="tel:9945688814"
+                        <button
+                            type="button"
+                            onClick={() => navigate('/')}
                             className="inline-flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] font-bold whitespace-nowrap transition-all"
                         >
-                            <svg className="w-3 h-3 text-amber-400 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" />
-                            </svg>
-                            <span>Call 9945688814 (24/7)</span>
-                        </a>
+                            <span className="text-xs leading-none">←</span>
+                            <span>Back Home</span>
+                        </button>
                     </div>
                 </div>
             </main>
