@@ -19,18 +19,23 @@ import LandingPage from './pages/LandingPage';
 import TaxiService from './pages/TaxiService';
 import AboutPage from './pages/AboutPage';
 import SupportPage from './pages/SupportPage';
+import DownloadAppPage from './pages/DownloadAppPage';
 import PrivacyPage from './pages/privacy';
 import TermsPage from './pages/terms';
 import { LanguageProvider } from './context/LanguageContext';
-import carlogo from './assets/carlogo.png';
+import snpSplashLogo from './assets/snp-splash-logo.png';
 
-const AuthLayout: React.FC<{ children: React.ReactNode, wide?: boolean }> = ({ children, wide }) => (
+const AuthLayout: React.FC<{ children: React.ReactNode, wide?: boolean, backgroundImage?: string }> = ({
+  children,
+  wide,
+  backgroundImage = '/assets/images/auth-bg.jpg',
+}) => (
   <div
-    className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden bg-cover bg-center"
-    style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?q=80&w=1920&auto=format&fit=crop")' }}
+    className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden bg-[#0B192C] bg-cover bg-center"
+    style={{ backgroundImage: `url("${backgroundImage}")` }}
   >
-    {/* Dark Overlay for readability */}
-    <div className="absolute inset-0 "></div>
+    {/* Subtle Dark Overlay for readability */}
+    <div className="absolute inset-0 bg-[#0B192C]/20"></div>
 
     <div className={`w-full ${wide ? 'max-w-lg' : 'max-w-md'} relative z-10 transition-all duration-300`}>
       <h1 className="text-3xl sm:text-4xl font-extrabold text-white mb-6 sm:mb-8 tracking-tight text-center">SNP</h1>
@@ -98,7 +103,7 @@ const App: React.FC = () => {
       console.error('Logout error:', error);
     } finally {
       setCurrentUser(null);
-      
+
       // Navigate to respective login page after logout
       switch (role) {
         case UserRole.DRIVER:
@@ -125,11 +130,11 @@ const App: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-[#F4F9FF] via-white to-[#EEF6FF] flex flex-col items-center justify-center px-6">
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center px-6">
         <img
-          src={carlogo}
-          alt="SNP Car Logo"
-          className="w-52 sm:w-64 md:w-72 h-auto object-contain animate-pulse"
+          src={snpSplashLogo}
+          alt="SNP - Work is Worship"
+          className="w-32 sm:w-40 md:w-44 h-auto object-contain mix-blend-multiply animate-pulse"
         />
       </div>
     );
@@ -137,16 +142,17 @@ const App: React.FC = () => {
 
   return (
     <Routes>
-      <Route path="/" element={<LandingPage onGetStarted={() => navigate('/customer/login')} onDriverPartner={() => navigate('/driver/login')} />} />
-      <Route path="/taxi-service" element={<TaxiService onGetStarted={() => navigate('/customer/login')} onDriverPartner={() => navigate('/driver/login')} />} />
-      <Route path="/about" element={<AboutPage onGetStarted={() => navigate('/customer/login')} onDriverPartner={() => navigate('/driver/login')} />} />
-      <Route path="/support" element={<SupportPage onGetStarted={() => navigate('/customer/login')} onDriverPartner={() => navigate('/driver/login')} />} />
-      
+      <Route path="/" element={<LandingPage currentUser={currentUser} onGetStarted={() => navigate(currentUser ? '/portal' : '/customer/login')} onDriverPartner={() => navigate('/driver/login')} />} />
+      <Route path="/taxi-service" element={<TaxiService currentUser={currentUser} onGetStarted={() => navigate(currentUser ? '/portal' : '/customer/login')} onDriverPartner={() => navigate('/driver/login')} />} />
+      <Route path="/about" element={<AboutPage currentUser={currentUser} onGetStarted={() => navigate(currentUser ? '/portal' : '/customer/login')} onDriverPartner={() => navigate('/driver/login')} />} />
+      <Route path="/support" element={<SupportPage currentUser={currentUser} onGetStarted={() => navigate(currentUser ? '/portal' : '/customer/login')} onDriverPartner={() => navigate('/driver/login')} />} />
+      <Route path="/download-app" element={<DownloadAppPage currentUser={currentUser} onGetStarted={() => navigate(currentUser ? '/portal' : '/customer/login')} onDriverPartner={() => navigate('/driver/login')} />} />
+
       {/* Auth Routes */}
       <Route path="/login" element={<Navigate to="/customer/login" replace />} />
       <Route path="/customer/login" element={!currentUser ? <AuthLayout><CustomerLogin onLogin={handleLogin} /></AuthLayout> : <Navigate to="/portal" />} />
-      <Route path="/driver/login" element={!currentUser ? <AuthLayout><DriverLogin onLogin={handleLogin} /></AuthLayout> : <Navigate to="/portal" />} />
-      <Route path="/driver/register" element={!currentUser ? <AuthLayout><DriverRegister /></AuthLayout> : <Navigate to="/portal" />} />
+      <Route path="/driver/login" element={!currentUser ? <AuthLayout backgroundImage="/assets/images/driver-auth-bg.jpg"><DriverLogin onLogin={handleLogin} /></AuthLayout> : <Navigate to="/portal" />} />
+      <Route path="/driver/register" element={!currentUser ? <AuthLayout backgroundImage="/assets/images/driver-auth-bg.jpg"><DriverRegister /></AuthLayout> : <Navigate to="/portal" />} />
       <Route path="/lead/login" element={!currentUser ? <AuthLayout><LeadLogin onLogin={handleLogin} /></AuthLayout> : <Navigate to="/portal" />} />
       <Route path="/lead/register" element={!currentUser ? <AuthLayout><LeadRegister /></AuthLayout> : <Navigate to="/portal" />} />
       <Route path="/admin/login" element={!currentUser ? <AuthLayout><AdminLogin onLogin={handleLogin} /></AuthLayout> : <Navigate to="/portal" />} />
