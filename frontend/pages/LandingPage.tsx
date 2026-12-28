@@ -148,13 +148,15 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
 
     const scrollToFeedbackCard = (index: number) => {
         const container = feedbackCarouselRef.current;
-        if (!container) return;
         const wrapped = (index + TESTIMONIALS.length) % TESTIMONIALS.length;
         setFeedbackIndex(wrapped);
+        if (!container) return;
         const cardEl = container.children[wrapped] as HTMLElement | undefined;
         if (cardEl) {
+            const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+            const targetLeft = Math.min(maxScroll, Math.max(0, cardEl.offsetLeft - container.offsetLeft));
             container.scrollTo({
-                left: cardEl.offsetLeft - container.offsetLeft,
+                left: targetLeft,
                 behavior: 'smooth',
             });
         }
@@ -163,19 +165,25 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
     useEffect(() => {
         if (feedbackPaused) return;
         const timer = setInterval(() => {
+            const container = feedbackCarouselRef.current;
+            if (!container) return;
+            const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+            if (maxScroll <= 2) return;
+
             setFeedbackIndex((prev) => {
-                const next = (prev + 1) % TESTIMONIALS.length;
-                const container = feedbackCarouselRef.current;
-                const cardEl = container?.children[next] as HTMLElement | undefined;
-                if (container && cardEl) {
+                const atEnd = container.scrollLeft >= maxScroll - 4;
+                const next = atEnd ? 0 : (prev + 1) % TESTIMONIALS.length;
+                const cardEl = container.children[next] as HTMLElement | undefined;
+                if (cardEl) {
+                    const targetLeft = next === 0 ? 0 : Math.min(maxScroll, Math.max(0, cardEl.offsetLeft - container.offsetLeft));
                     container.scrollTo({
-                        left: cardEl.offsetLeft - container.offsetLeft,
+                        left: targetLeft,
                         behavior: 'smooth',
                     });
                 }
                 return next;
             });
-        }, 4500);
+        }, 3000);
         return () => clearInterval(timer);
     }, [feedbackPaused]);
     const statsSectionRef = useRef<HTMLElement | null>(null);
@@ -936,11 +944,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                 </section>
 
                 {/* Customer Feedback Auto Carousel */}
-                <section
-                    className="bg-slate-50/80 text-black px-4 sm:px-6 md:px-12 py-12 sm:py-16 md:py-20 border-t border-gray-100"
-                    onMouseEnter={() => setFeedbackPaused(true)}
-                    onMouseLeave={() => setFeedbackPaused(false)}
-                >
+                <section className="bg-slate-50/80 text-black px-4 sm:px-6 md:px-12 py-12 sm:py-16 md:py-20 border-t border-gray-100">
                     <div className="max-w-6xl mx-auto">
                         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
                             <div className="text-center sm:text-left">
@@ -977,6 +981,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
 
                         <div
                             ref={feedbackCarouselRef}
+                            onMouseEnter={() => setFeedbackPaused(true)}
+                            onMouseLeave={() => setFeedbackPaused(false)}
                             className="flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                         >
                             {TESTIMONIALS.map((item) => (
@@ -1016,9 +1022,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                                     type="button"
                                     aria-label={`View feedback from ${item.name}`}
                                     onClick={() => scrollToFeedbackCard(idx)}
-                                    className={`h-2 rounded-full transition-all cursor-pointer ${
-                                        feedbackIndex === idx ? 'w-7 bg-[#0B192C]' : 'w-2 bg-gray-300 hover:bg-gray-400'
-                                    }`}
+                                    className={`h-2 rounded-full transition-all cursor-pointer ${feedbackIndex === idx ? 'w-7 bg-[#0B192C]' : 'w-2 bg-gray-300 hover:bg-gray-400'
+                                        }`}
                                 />
                             ))}
                         </div>
