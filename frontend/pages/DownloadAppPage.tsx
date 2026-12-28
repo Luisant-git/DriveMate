@@ -23,7 +23,7 @@ export const DownloadAppPage: React.FC<DownloadAppPageProps> = ({
     const portalLabel = isDriverApp ? 'Open Driver Web Portal' : 'Open Customer Web Portal';
 
     return (
-        <div className="min-h-screen bg-[#071120] text-white font-sans overflow-x-hidden flex flex-col">
+        <div className="min-h-screen bg-[#071120] text-white font-sans overflow-x-clip flex flex-col">
             <PublicHeader
                 activePage="download"
                 currentUser={currentUser}

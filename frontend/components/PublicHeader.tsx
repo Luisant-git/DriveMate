@@ -99,47 +99,43 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                     <img
                         src="/snp-logo-2.png"
                         alt="MAKE CALL SNP"
-                        className="h-8 min-[380px]:h-9 sm:h-9 lg:h-8 xl:h-10 w-auto max-w-[140px] min-[380px]:max-w-[162px] sm:max-w-[185px] lg:max-w-[205px] xl:max-w-none object-contain"
+                        className="h-9 sm:h-10 lg:h-10 xl:h-11 w-auto max-w-[165px] sm:max-w-[205px] lg:max-w-[230px] xl:max-w-none object-contain"
                     />
                 </div>
 
                 <nav className="hidden lg:flex items-center gap-3 xl:gap-5">
                     <button
-                        className={`text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] transition-colors whitespace-nowrap cursor-pointer ${
-                            activePage === 'home'
-                                ? 'font-extrabold text-[#0B192C] border-b-2 border-[#0B192C] pb-0.5'
-                                : 'font-bold text-[#0B192C]/80 hover:text-[#0B192C]'
-                        }`}
+                        className={`text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] transition-colors whitespace-nowrap cursor-pointer ${activePage === 'home'
+                            ? 'font-extrabold text-[#0B192C] border-b-2 border-[#0B192C] pb-0.5'
+                            : 'font-bold text-[#0B192C]/80 hover:text-[#0B192C]'
+                            }`}
                         onClick={handleGoHome}
                     >
                         Home
                     </button>
                     <button
-                        className={`text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] transition-colors whitespace-nowrap cursor-pointer ${
-                            activePage === 'about'
-                                ? 'font-extrabold text-[#0B192C] border-b-2 border-[#0B192C] pb-0.5'
-                                : 'font-bold text-[#0B192C]/80 hover:text-[#0B192C]'
-                        }`}
+                        className={`text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] transition-colors whitespace-nowrap cursor-pointer ${activePage === 'about'
+                            ? 'font-extrabold text-[#0B192C] border-b-2 border-[#0B192C] pb-0.5'
+                            : 'font-bold text-[#0B192C]/80 hover:text-[#0B192C]'
+                            }`}
                         onClick={() => navigate('/about')}
                     >
                         About
                     </button>
                     <button
-                        className={`text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] transition-colors whitespace-nowrap cursor-pointer ${
-                            activePage === 'hire'
-                                ? 'font-extrabold text-[#0B192C] border-b-2 border-[#0B192C] pb-0.5'
-                                : 'font-bold text-[#0B192C]/80 hover:text-[#0B192C]'
-                        }`}
+                        className={`text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] transition-colors whitespace-nowrap cursor-pointer ${activePage === 'hire'
+                            ? 'font-extrabold text-[#0B192C] border-b-2 border-[#0B192C] pb-0.5'
+                            : 'font-bold text-[#0B192C]/80 hover:text-[#0B192C]'
+                            }`}
                         onClick={onGetStarted}
                     >
                         Hire a Driver
                     </button>
                     <button
-                        className={`text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] transition-colors whitespace-nowrap cursor-pointer ${
-                            activePage === 'partner'
-                                ? 'font-extrabold text-[#0B192C] border-b-2 border-[#0B192C] pb-0.5'
-                                : 'font-bold text-[#0B192C]/80 hover:text-[#0B192C]'
-                        }`}
+                        className={`text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] transition-colors whitespace-nowrap cursor-pointer ${activePage === 'partner'
+                            ? 'font-extrabold text-[#0B192C] border-b-2 border-[#0B192C] pb-0.5'
+                            : 'font-bold text-[#0B192C]/80 hover:text-[#0B192C]'
+                            }`}
                         onClick={onDriverPartner}
                     >
                         Join as Partner
@@ -153,21 +149,19 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                         Driver Application
                     </a>
                     <button
-                        className={`text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] transition-colors whitespace-nowrap cursor-pointer ${
-                            activePage === 'taxi'
-                                ? 'font-extrabold text-[#0B192C] border-b-2 border-[#0B192C] pb-0.5'
-                                : 'font-bold text-[#0B192C]/80 hover:text-[#0B192C]'
-                        }`}
+                        className={`text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] transition-colors whitespace-nowrap cursor-pointer ${activePage === 'taxi'
+                            ? 'font-extrabold text-[#0B192C] border-b-2 border-[#0B192C] pb-0.5'
+                            : 'font-bold text-[#0B192C]/80 hover:text-[#0B192C]'
+                            }`}
                         onClick={() => navigate('/taxi-service')}
                     >
                         Taxi Service
                     </button>
                     <button
-                        className={`text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] transition-colors whitespace-nowrap cursor-pointer ${
-                            activePage === 'support'
-                                ? 'font-extrabold text-[#0B192C] border-b-2 border-[#0B192C] pb-0.5'
-                                : 'font-bold text-[#0B192C]/80 hover:text-[#0B192C]'
-                        }`}
+                        className={`text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] transition-colors whitespace-nowrap cursor-pointer ${activePage === 'support'
+                            ? 'font-extrabold text-[#0B192C] border-b-2 border-[#0B192C] pb-0.5'
+                            : 'font-bold text-[#0B192C]/80 hover:text-[#0B192C]'
+                            }`}
                         onClick={() => navigate('/support')}
                     >
                         Support
@@ -250,21 +244,19 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                 <div className="lg:hidden absolute top-full left-0 right-0 bg-white border-b border-gray-200 px-4 py-4 shadow-xl z-40 max-h-[calc(100vh-96px)] overflow-y-auto">
                     <nav className="flex flex-col gap-1">
                         <button
-                            className={`text-left px-3 py-3 rounded-lg text-sm transition-colors ${
-                                activePage === 'home'
-                                    ? 'bg-sky-50 text-[#0B192C] font-bold'
-                                    : 'text-gray-800 hover:bg-gray-50 font-semibold'
-                            }`}
+                            className={`text-left px-3 py-3 rounded-lg text-sm transition-colors ${activePage === 'home'
+                                ? 'bg-sky-50 text-[#0B192C] font-bold'
+                                : 'text-gray-800 hover:bg-gray-50 font-semibold'
+                                }`}
                             onClick={() => handleNav(handleGoHome)}
                         >
                             Home
                         </button>
                         <button
-                            className={`text-left px-3 py-3 rounded-lg text-sm transition-colors ${
-                                activePage === 'about'
-                                    ? 'bg-sky-50 text-[#0B192C] font-bold'
-                                    : 'text-gray-800 hover:bg-gray-50 font-semibold'
-                            }`}
+                            className={`text-left px-3 py-3 rounded-lg text-sm transition-colors ${activePage === 'about'
+                                ? 'bg-sky-50 text-[#0B192C] font-bold'
+                                : 'text-gray-800 hover:bg-gray-50 font-semibold'
+                                }`}
                             onClick={() => handleNav(() => navigate('/about'))}
                         >
                             About
@@ -291,21 +283,19 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                             Driver Application
                         </a>
                         <button
-                            className={`text-left px-3 py-3 rounded-lg text-sm transition-colors ${
-                                activePage === 'taxi'
-                                    ? 'bg-sky-50 text-[#0B192C] font-bold'
-                                    : 'text-gray-800 hover:bg-gray-50 font-semibold'
-                            }`}
+                            className={`text-left px-3 py-3 rounded-lg text-sm transition-colors ${activePage === 'taxi'
+                                ? 'bg-sky-50 text-[#0B192C] font-bold'
+                                : 'text-gray-800 hover:bg-gray-50 font-semibold'
+                                }`}
                             onClick={() => handleNav(() => navigate('/taxi-service'))}
                         >
                             Taxi Service
                         </button>
                         <button
-                            className={`text-left px-3 py-3 rounded-lg text-sm transition-colors ${
-                                activePage === 'support'
-                                    ? 'bg-sky-50 text-[#0B192C] font-bold'
-                                    : 'text-gray-800 hover:bg-gray-50 font-semibold'
-                            }`}
+                            className={`text-left px-3 py-3 rounded-lg text-sm transition-colors ${activePage === 'support'
+                                ? 'bg-sky-50 text-[#0B192C] font-bold'
+                                : 'text-gray-800 hover:bg-gray-50 font-semibold'
+                                }`}
                             onClick={() => handleNav(() => navigate('/support'))}
                         >
                             Support

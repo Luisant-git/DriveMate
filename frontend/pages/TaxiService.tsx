@@ -62,7 +62,7 @@ const TaxiService: React.FC<TaxiServiceProps> = ({ currentUser = null, onGetStar
     };
 
     return (
-        <div className="flex flex-col min-h-screen bg-white text-black font-sans selection:bg-[#0B192C] selection:text-white overflow-x-hidden">
+        <div className="flex flex-col min-h-screen bg-white text-black font-sans selection:bg-[#0B192C] selection:text-white overflow-x-clip">
             <PublicHeader
                 activePage="taxi"
                 currentUser={currentUser}

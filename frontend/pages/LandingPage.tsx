@@ -182,7 +182,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
         }
     }, [location.hash]);
     return (
-        <div className="flex flex-col min-h-screen bg-white text-black font-sans selection:bg-[#0B192C] selection:text-white overflow-x-hidden">
+        <div className="flex flex-col min-h-screen bg-white text-black font-sans selection:bg-[#0B192C] selection:text-white overflow-x-clip">
             {/* Initial Splash Screen with Centered Car Logo */}
             {showSplash && (
                 <div
