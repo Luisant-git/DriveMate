@@ -62,6 +62,29 @@ const HERO_SLIDES = [
     },
 ];
 
+const TESTIMONIALS = [
+    {
+        name: 'Rajesh Nair',
+        location: 'Vijaynagar, Bengaluru',
+        quote: 'Their acting driver service has been indispensable for my daily office commute and late-evening returns—consistently punctual, courteous, and composed in heavy city traffic.',
+    },
+    {
+        name: 'Priya Deshmukh',
+        location: 'RR Nagar, Bengaluru',
+        quote: 'We relied on SNPNBC for our family weekend journey to Coorg. The chauffeur was thoroughly experienced on ghat roads, and the pricing was completely transparent.',
+    },
+    {
+        name: 'Karthik Gowda',
+        location: 'Mysore',
+        quote: 'Our early-morning airport transfer was effortless from start to finish. The driver arrived well ahead of schedule and ensured a smooth, safe highway ride.',
+    },
+    {
+        name: 'Ananya Rao',
+        location: 'Jayanagar, Bengaluru',
+        quote: 'The valet team handled guest parking for our family reception seamlessly. Well-uniformed, attentive staff who kept arrivals and departures organized throughout.',
+    },
+];
+
 const VEHICLE_FLEET = [
     {
         name: 'Hatchback',
@@ -119,6 +142,42 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
     const [fleetPaused, setFleetPaused] = useState(false);
     const [heroIndex, setHeroIndex] = useState(0);
     const fleetCarouselRef = useRef<HTMLDivElement | null>(null);
+    const [feedbackIndex, setFeedbackIndex] = useState(0);
+    const [feedbackPaused, setFeedbackPaused] = useState(false);
+    const feedbackCarouselRef = useRef<HTMLDivElement | null>(null);
+
+    const scrollToFeedbackCard = (index: number) => {
+        const container = feedbackCarouselRef.current;
+        if (!container) return;
+        const wrapped = (index + TESTIMONIALS.length) % TESTIMONIALS.length;
+        setFeedbackIndex(wrapped);
+        const cardEl = container.children[wrapped] as HTMLElement | undefined;
+        if (cardEl) {
+            container.scrollTo({
+                left: cardEl.offsetLeft - container.offsetLeft,
+                behavior: 'smooth',
+            });
+        }
+    };
+
+    useEffect(() => {
+        if (feedbackPaused) return;
+        const timer = setInterval(() => {
+            setFeedbackIndex((prev) => {
+                const next = (prev + 1) % TESTIMONIALS.length;
+                const container = feedbackCarouselRef.current;
+                const cardEl = container?.children[next] as HTMLElement | undefined;
+                if (container && cardEl) {
+                    container.scrollTo({
+                        left: cardEl.offsetLeft - container.offsetLeft,
+                        behavior: 'smooth',
+                    });
+                }
+                return next;
+            });
+        }, 4500);
+        return () => clearInterval(timer);
+    }, [feedbackPaused]);
     const statsSectionRef = useRef<HTMLElement | null>(null);
     const [statsAnimated, setStatsAnimated] = useState(false);
     const [statCounts, setStatCounts] = useState({ years: 0, drivers: 0, trips: 0, done: false });
@@ -554,7 +613,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                 </section>
 
                 {/* Experience & Milestones Counter Section */}
-                <section ref={statsSectionRef} className="bg-[#090D16] text-white py-10 sm:py-12">
+                <section ref={statsSectionRef} className="bg-[#0B192C] text-white py-10 sm:py-12">
                     <div className="w-full grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/15">
                         <div className="px-6 py-4 flex flex-col items-center justify-center text-center">
                             <div className="text-amber-400 mb-2.5">
@@ -870,6 +929,96 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                                     onClick={() => scrollToFleetCard(idx)}
                                     className={`h-2 rounded-full transition-all cursor-pointer ${fleetIndex === idx ? 'w-7 bg-[#0B192C]' : 'w-2 bg-gray-300 hover:bg-gray-400'
                                         }`}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                {/* Customer Feedback Auto Carousel */}
+                <section
+                    className="bg-slate-50/80 text-black px-4 sm:px-6 md:px-12 py-12 sm:py-16 md:py-20 border-t border-gray-100"
+                    onMouseEnter={() => setFeedbackPaused(true)}
+                    onMouseLeave={() => setFeedbackPaused(false)}
+                >
+                    <div className="max-w-6xl mx-auto">
+                        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
+                            <div className="text-center sm:text-left">
+                                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-sky-700">
+                                    Customer Feedback
+                                </span>
+                                <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[#0B192C] mt-1.5">
+                                    What Our Clients Say
+                                </h2>
+                            </div>
+                            <div className="flex items-center justify-center sm:justify-end gap-2">
+                                <button
+                                    type="button"
+                                    aria-label="Previous feedback"
+                                    onClick={() => scrollToFeedbackCard(feedbackIndex - 1)}
+                                    className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-[#0B192C] hover:text-white hover:border-[#0B192C] text-[#0B192C] flex items-center justify-center transition-all shadow-2xs cursor-pointer"
+                                >
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                                        <polyline points="15 18 9 12 15 6" />
+                                    </svg>
+                                </button>
+                                <button
+                                    type="button"
+                                    aria-label="Next feedback"
+                                    onClick={() => scrollToFeedbackCard(feedbackIndex + 1)}
+                                    className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-[#0B192C] hover:text-white hover:border-[#0B192C] text-[#0B192C] flex items-center justify-center transition-all shadow-2xs cursor-pointer"
+                                >
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                                        <polyline points="9 18 15 12 9 6" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div
+                            ref={feedbackCarouselRef}
+                            className="flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                        >
+                            {TESTIMONIALS.map((item) => (
+                                <div
+                                    key={item.name}
+                                    className="snap-start shrink-0 w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.85rem)] bg-white rounded-2xl border border-slate-200/85 p-6 shadow-2xs flex flex-col justify-between"
+                                >
+                                    <div>
+                                        <div className="flex items-center gap-0.5 text-amber-400 mb-4">
+                                            {[...Array(5)].map((_, i) => (
+                                                <svg key={i} width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                                                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                                </svg>
+                                            ))}
+                                        </div>
+                                        <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
+                                            &ldquo;{item.quote}&rdquo;
+                                        </p>
+                                    </div>
+                                    <div className="mt-5 pt-4 border-t border-slate-100 flex items-center gap-3">
+                                        <div className="w-9 h-9 rounded-full bg-[#0B192C] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                                            {item.name.charAt(0)}
+                                        </div>
+                                        <div className="min-w-0">
+                                            <div className="text-sm font-bold text-[#0B192C] truncate">{item.name}</div>
+                                            <div className="text-[11px] text-gray-500 truncate">{item.location}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="flex items-center justify-center gap-2 mt-6">
+                            {TESTIMONIALS.map((item, idx) => (
+                                <button
+                                    key={item.name}
+                                    type="button"
+                                    aria-label={`View feedback from ${item.name}`}
+                                    onClick={() => scrollToFeedbackCard(idx)}
+                                    className={`h-2 rounded-full transition-all cursor-pointer ${
+                                        feedbackIndex === idx ? 'w-7 bg-[#0B192C]' : 'w-2 bg-gray-300 hover:bg-gray-400'
+                                    }`}
                                 />
                             ))}
                         </div>
