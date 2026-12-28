@@ -179,7 +179,6 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
     setPackageForm((prev) => ({
       ...prev,
       category: trimmed,
-      type: trimmed === 'Silver' || trimmed === 'Silver Plus' ? 'LOCAL' : prev.type,
     }));
     setNewCategoryInput('');
     setCategoryMasterError('');
@@ -384,9 +383,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
 
   const openEditPackageModal = (pkg: SubscriptionPlan) => {
     const resolvedCat = resolvePlanCategory(pkg);
-    const planType: SubscriptionType = ['Silver', 'Silver Plus'].includes(resolvedCat)
-      ? 'LOCAL'
-      : ((pkg.type as SubscriptionType) || 'LOCAL');
+    const planType: SubscriptionType = (pkg.type as SubscriptionType) || 'LOCAL';
 
     setEditingPackage(pkg);
     setPackageForm({
@@ -843,8 +840,6 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                     setPackageForm((prev) => ({
                       ...prev,
                       category: newCat,
-                      // Silver tiers are always LOCAL — reset type if switching to Silver
-                      type: newCat === 'Silver' || newCat === 'Silver Plus' ? 'LOCAL' : prev.type,
                     }));
                   }}
                   required
@@ -872,26 +867,19 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
 
               <label className="block text-xs font-bold text-gray-500 uppercase">
                 Type
-                {packageForm.category === 'Silver' || packageForm.category === 'Silver Plus' ? (
-                  <div className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50 text-gray-500 flex items-center gap-2">
-                    <span className="font-bold text-gray-700">LOCAL</span>
-                    <span className="text-[10px] text-gray-400">(Silver plans are Local only)</span>
-                  </div>
-                ) : (
-                  <select
-                    className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B192C]/5 bg-white"
-                    value={packageForm.type}
-                    onChange={(e) => {
-                      const nextType = e.target.value as SubscriptionType;
-                      setPackageForm((prev) => ({ ...prev, type: nextType }));
-                    }}
-                    required
-                  >
-                    <option value="LOCAL">LOCAL</option>
-                    <option value="OUTSTATION">OUTSTATION</option>
-                    <option value="BOTH">BOTH (Local + Outstation)</option>
-                  </select>
-                )}
+                <select
+                  className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B192C]/5 bg-white"
+                  value={packageForm.type}
+                  onChange={(e) => {
+                    const nextType = e.target.value as SubscriptionType;
+                    setPackageForm((prev) => ({ ...prev, type: nextType }));
+                  }}
+                  required
+                >
+                  <option value="LOCAL">LOCAL</option>
+                  <option value="OUTSTATION">OUTSTATION</option>
+                  <option value="BOTH">BOTH (Local + Outstation)</option>
+                </select>
               </label>
 
               <div className="grid grid-cols-2 gap-4">
@@ -1169,7 +1157,6 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                                 setPackageForm((prev) => ({
                                   ...prev,
                                   category: cat,
-                                  type: cat === 'Silver' || cat === 'Silver Plus' ? 'LOCAL' : prev.type,
                                 }));
                                 setShowCategoryMaster(false);
                               }}
