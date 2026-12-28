@@ -117,7 +117,7 @@ export const generateTripReceiptPdfBuffer = (booking) =>
       doc.rect(x, y + 48, w, 16).fill('#E6CCB2');
 
       // Transparent MAKE CALL SNP Logo
-      const logoPath = path.join(__dirname, '../../../frontend/public/makecallsnp-logo.png');
+      const logoPath = path.join(__dirname, '../../../frontend/public/snp-logo-2.png');
       let hasLogo = false;
       if (fs.existsSync(logoPath)) {
         try {

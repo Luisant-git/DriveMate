@@ -333,7 +333,7 @@ const SupportPage: React.FC<SupportPageProps> = ({ currentUser = null, onGetStar
                 <div className="max-w-6xl mx-auto">
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-5 pb-6 border-b border-white/10">
                         <div>
-                            <img src="/makecallsnp-logo.png" alt="MAKE CALL SNP" className="h-8 sm:h-9 w-auto object-contain mb-3" />
+                            <img src="/snp-logo-2-light.png" alt="MAKE CALL SNP" className="h-8 sm:h-9 w-auto object-contain mb-3" />
                             <div className="text-sm font-bold mb-1">SNPNBC Consultant and Manpower Services</div>
                             <p className="text-xs text-gray-400 leading-relaxed">
                                 No.21/A, Kengeri Main Road, Near Manthri Alpine Apartment, Channasandra, Bengaluru - 560098

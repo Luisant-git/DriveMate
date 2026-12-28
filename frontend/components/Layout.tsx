@@ -49,7 +49,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser, onLogout, onSwit
             <img src={carlogo} alt="" className="h-7 w-auto object-contain sm:hidden" />
             {/* Desktop: full MAKE CALL SNP brand logo */}
             <img
-              src={isCustomer ? '/makecallsnp-logo-dark.png' : '/makecallsnp-logo.png'}
+              src={isCustomer ? '/snp-logo-2.png' : '/snp-logo-2-light.png'}
               alt="MAKE CALL SNP"
               className="hidden sm:block h-10 w-auto object-contain"
             />

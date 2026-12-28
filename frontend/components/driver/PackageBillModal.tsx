@@ -198,7 +198,7 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
         await new Promise<void>((resolve) => {
           logo.onload = () => resolve();
           logo.onerror = () => resolve();
-          logo.src = `${window.location.origin}/makecallsnp-logo.png`;
+          logo.src = `${window.location.origin}/snp-logo-2.png`;
         });
         if (logo.complete && logo.naturalWidth > 0) {
           const boxW = 250;
@@ -482,7 +482,7 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <img
-                src="/makecallsnp-logo.png"
+                src="/snp-logo-2-light.png"
                 alt="MAKE CALL SNP"
                 className="h-9 w-auto object-contain mb-1.5"
               />

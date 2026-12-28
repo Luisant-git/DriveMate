@@ -24,27 +24,46 @@ import PrivacyPage from './pages/privacy';
 import TermsPage from './pages/terms';
 import { LanguageProvider } from './context/LanguageContext';
 import snpSplashLogo from './assets/snp-splash-logo.png';
+import PublicHeader from './components/PublicHeader';
+import PublicFooter from './components/PublicFooter';
 
-const AuthLayout: React.FC<{ children: React.ReactNode, wide?: boolean, backgroundImage?: string }> = ({
+const AuthLayout: React.FC<{
+  children: React.ReactNode,
+  wide?: boolean,
+  backgroundImage?: string,
+  activePage?: 'hire' | 'partner' | 'auth',
+}> = ({
   children,
   wide,
   backgroundImage = '/assets/images/auth-bg.jpg',
-}) => (
-  <div
-    className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden bg-[#0B192C] bg-cover bg-center"
-    style={{ backgroundImage: `url("${backgroundImage}")` }}
-  >
-    {/* Subtle Dark Overlay for readability */}
-    <div className="absolute inset-0 bg-[#0B192C]/20"></div>
+  activePage = 'auth',
+}) => {
+  const navigate = useNavigate();
+  return (
+    <div className="min-h-screen flex flex-col bg-[#0B192C]">
+      <PublicHeader
+        activePage={activePage}
+        onGetStarted={() => navigate('/customer/login')}
+        onDriverPartner={() => navigate('/driver/login')}
+      />
+      <main
+        className="flex-grow flex flex-col items-center justify-center p-4 sm:p-6 py-10 relative overflow-hidden bg-[#0B192C] bg-cover bg-center"
+        style={{ backgroundImage: `url("${backgroundImage}")` }}
+      >
+        {/* Subtle Dark Overlay for readability */}
+        <div className="absolute inset-0 bg-[#0B192C]/20"></div>
 
-    <div className={`w-full ${wide ? 'max-w-lg' : 'max-w-md'} relative z-10 transition-all duration-300`}>
-      <h1 className="text-3xl sm:text-4xl font-extrabold text-white mb-6 sm:mb-8 tracking-tight text-center">SNP</h1>
-      <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-2xl relative overflow-hidden min-h-[400px] flex flex-col">
-        {children}
-      </div>
+        <div className={`w-full ${wide ? 'max-w-lg' : 'max-w-md'} relative z-10 transition-all duration-300`}>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-white mb-6 sm:mb-8 tracking-tight text-center">SNP</h1>
+          <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-2xl relative overflow-hidden min-h-[400px] flex flex-col">
+            {children}
+          </div>
+        </div>
+      </main>
+      <PublicFooter onDriverPartner={() => navigate('/driver/login')} />
     </div>
-  </div>
-);
+  );
+};
 
 
 const App: React.FC = () => {
@@ -150,9 +169,9 @@ const App: React.FC = () => {
 
       {/* Auth Routes */}
       <Route path="/login" element={<Navigate to="/customer/login" replace />} />
-      <Route path="/customer/login" element={!currentUser ? <AuthLayout><CustomerLogin onLogin={handleLogin} /></AuthLayout> : <Navigate to="/portal" />} />
-      <Route path="/driver/login" element={!currentUser ? <AuthLayout backgroundImage="/assets/images/driver-auth-bg.jpg"><DriverLogin onLogin={handleLogin} /></AuthLayout> : <Navigate to="/portal" />} />
-      <Route path="/driver/register" element={!currentUser ? <AuthLayout backgroundImage="/assets/images/driver-auth-bg.jpg"><DriverRegister /></AuthLayout> : <Navigate to="/portal" />} />
+      <Route path="/customer/login" element={!currentUser ? <AuthLayout activePage="hire"><CustomerLogin onLogin={handleLogin} /></AuthLayout> : <Navigate to="/portal" />} />
+      <Route path="/driver/login" element={!currentUser ? <AuthLayout activePage="partner" backgroundImage="/assets/images/driver-auth-bg.jpg"><DriverLogin onLogin={handleLogin} /></AuthLayout> : <Navigate to="/portal" />} />
+      <Route path="/driver/register" element={!currentUser ? <AuthLayout activePage="partner" backgroundImage="/assets/images/driver-auth-bg.jpg"><DriverRegister /></AuthLayout> : <Navigate to="/portal" />} />
       <Route path="/lead/login" element={!currentUser ? <AuthLayout><LeadLogin onLogin={handleLogin} /></AuthLayout> : <Navigate to="/portal" />} />
       <Route path="/lead/register" element={!currentUser ? <AuthLayout><LeadRegister /></AuthLayout> : <Navigate to="/portal" />} />
       <Route path="/admin/login" element={!currentUser ? <AuthLayout><AdminLogin onLogin={handleLogin} /></AuthLayout> : <Navigate to="/portal" />} />

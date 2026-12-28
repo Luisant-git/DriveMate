@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { User } from '../types';
 
 interface PublicHeaderProps {
-    activePage?: 'home' | 'taxi' | 'about' | 'support' | 'download';
+    activePage?: 'home' | 'taxi' | 'about' | 'support' | 'download' | 'hire' | 'partner' | 'auth';
     currentUser?: User | null;
     onGetStarted: () => void;
     onDriverPartner: () => void;
@@ -97,7 +97,7 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                     onClick={() => handleNav(handleGoHome)}
                 >
                     <img
-                        src="/makecallsnp-logo-dark.png"
+                        src="/snp-logo-2.png"
                         alt="MAKE CALL SNP"
                         className="h-8 min-[380px]:h-9 sm:h-9 lg:h-8 xl:h-10 w-auto max-w-[140px] min-[380px]:max-w-[162px] sm:max-w-[185px] lg:max-w-[205px] xl:max-w-none object-contain"
                     />
@@ -125,13 +125,21 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                         About
                     </button>
                     <button
-                        className="text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] font-bold text-[#0B192C]/80 hover:text-[#0B192C] transition-colors whitespace-nowrap cursor-pointer"
+                        className={`text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] transition-colors whitespace-nowrap cursor-pointer ${
+                            activePage === 'hire'
+                                ? 'font-extrabold text-[#0B192C] border-b-2 border-[#0B192C] pb-0.5'
+                                : 'font-bold text-[#0B192C]/80 hover:text-[#0B192C]'
+                        }`}
                         onClick={onGetStarted}
                     >
                         Hire a Driver
                     </button>
                     <button
-                        className="text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] font-bold text-[#0B192C]/80 hover:text-[#0B192C] transition-colors whitespace-nowrap cursor-pointer"
+                        className={`text-[10.5px] xl:text-xs uppercase tracking-[0.06em] xl:tracking-[0.11em] transition-colors whitespace-nowrap cursor-pointer ${
+                            activePage === 'partner'
+                                ? 'font-extrabold text-[#0B192C] border-b-2 border-[#0B192C] pb-0.5'
+                                : 'font-bold text-[#0B192C]/80 hover:text-[#0B192C]'
+                        }`}
                         onClick={onDriverPartner}
                     >
                         Join as Partner
