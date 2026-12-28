@@ -119,6 +119,49 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
     const [fleetPaused, setFleetPaused] = useState(false);
     const [heroIndex, setHeroIndex] = useState(0);
     const fleetCarouselRef = useRef<HTMLDivElement | null>(null);
+    const statsSectionRef = useRef<HTMLElement | null>(null);
+    const [statsAnimated, setStatsAnimated] = useState(false);
+    const [statCounts, setStatCounts] = useState({ years: 0, drivers: 0, trips: 0, done: false });
+
+    useEffect(() => {
+        const el = statsSectionRef.current;
+        if (!el || statsAnimated) return;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0]?.isIntersecting) {
+                    setStatsAnimated(true);
+                    observer.disconnect();
+                }
+            },
+            { threshold: 0.25 }
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [statsAnimated]);
+
+    useEffect(() => {
+        if (!statsAnimated) return;
+        const duration = 1600;
+        const start = performance.now();
+        let rafId = 0;
+
+        const tick = (now: number) => {
+            const elapsed = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - elapsed, 3);
+            setStatCounts({
+                years: Math.round(15 * eased),
+                drivers: Math.round(100 * eased),
+                trips: Math.round(100000 * eased),
+                done: elapsed >= 1,
+            });
+            if (elapsed < 1) {
+                rafId = requestAnimationFrame(tick);
+            }
+        };
+
+        rafId = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(rafId);
+    }, [statsAnimated]);
 
     useEffect(() => {
         const timer = setInterval(() => {
@@ -361,14 +404,12 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                     </div>
 
                     {/* Mobile Sliding Banner (Alternates Top / Bottom, No Layered SVG) */}
-                    <div className={`md:hidden relative w-full aspect-[16/10] overflow-hidden ${
-                        isRightTextSlide ? 'order-2' : 'order-1'
-                    }`}>
-                        <div className={`absolute inset-x-0 h-12 z-[1] pointer-events-none ${
-                            isRightTextSlide
-                                ? 'top-0 bg-gradient-to-b from-[#0B121B] to-transparent'
-                                : 'bottom-0 bg-gradient-to-t from-[#0B121B] to-transparent'
-                        }`} />
+                    <div className={`md:hidden relative w-full aspect-[16/10] overflow-hidden ${isRightTextSlide ? 'order-2' : 'order-1'
+                        }`}>
+                        <div className={`absolute inset-x-0 h-12 z-[1] pointer-events-none ${isRightTextSlide
+                            ? 'top-0 bg-gradient-to-b from-[#0B121B] to-transparent'
+                            : 'bottom-0 bg-gradient-to-t from-[#0B121B] to-transparent'
+                            }`} />
                         <div
                             className="flex h-full w-full transition-transform duration-700 ease-out will-change-transform"
                             style={{ transform: `translateX(-${heroIndex * 100}%)` }}
@@ -508,6 +549,56 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                                     </p>
                                 </div>
                             ))}
+                        </div>
+                    </div>
+                </section>
+
+                {/* Experience & Milestones Counter Section */}
+                <section ref={statsSectionRef} className="bg-[#090D16] text-white py-10 sm:py-12">
+                    <div className="w-full grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/15">
+                        <div className="px-6 py-4 flex flex-col items-center justify-center text-center">
+                            <div className="text-amber-400 mb-2.5">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <circle cx="12" cy="8" r="6" />
+                                    <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11" />
+                                </svg>
+                            </div>
+                            <div className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-white tabular-nums leading-none">
+                                {statCounts.years} {statCounts.years === 1 ? 'Year' : 'Years'}
+                            </div>
+                            <div className="text-xs sm:text-sm font-semibold text-gray-300 mt-2">
+                                Years of Experience
+                            </div>
+                        </div>
+                        <div className="px-6 py-4 flex flex-col items-center justify-center text-center">
+                            <div className="text-amber-400 mb-2.5">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                    <circle cx="9" cy="7" r="4" />
+                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                </svg>
+                            </div>
+                            <div className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-white tabular-nums leading-none">
+                                {statCounts.drivers}+
+                            </div>
+                            <div className="text-xs sm:text-sm font-semibold text-gray-300 mt-2">
+                                Trained Professional Drivers
+                            </div>
+                        </div>
+                        <div className="px-6 py-4 flex flex-col items-center justify-center text-center">
+                            <div className="text-amber-400 mb-2.5">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                    <polyline points="22 4 12 14.01 9 11.01" />
+                                </svg>
+                            </div>
+                            <div className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-white tabular-nums leading-none">
+                                {statCounts.done ? '1 Lakh+' : statCounts.trips.toLocaleString('en-IN')}
+                            </div>
+                            <div className="text-xs sm:text-sm font-semibold text-gray-300 mt-2">
+                                Trips Completed by Drivers
+                            </div>
                         </div>
                     </div>
                 </section>
