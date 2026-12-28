@@ -89,9 +89,8 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
   const [packages, setPackages] = useState<SubscriptionPackage[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const availableCategories = useMemo(() => {
-    const defaults = ['Silver', 'Silver Plus', 'Gold', 'Platinum', 'Diamond'];
     const pkgCats = packages.map((p) => p.category).filter(Boolean);
-    return ['All', ...Array.from(new Set([...defaults, ...pkgCats]))];
+    return ['All', ...Array.from(new Set(pkgCats))];
   }, [packages]);
   const [currentSubscription, setCurrentSubscription] = useState<any>(null);
   const [activeSubscriptions, setActiveSubscriptions] = useState<any[]>([]);
@@ -1146,27 +1145,35 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
           <div className="space-y-4 sm:space-y-6 animate-fade-in">
             <div className="text-center mb-4 sm:mb-6">
               <h2 className="text-lg sm:text-xl font-bold">Driver Packages</h2>
-              <p className="text-sm text-gray-500">Subscribe to multiple packages (e.g. Silver + Diamond) to receive all matching customer trips.</p>
+              <p className="text-sm text-gray-500">Subscribe to multiple packages to receive all matching customer trips.</p>
             </div>
 
             {/* Filter tabs */}
-            <div className="flex flex-wrap justify-center gap-2 mb-4 sm:mb-6">
-              {availableCategories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition ${selectedCategory === cat
-                    ? 'bg-[#0B192C] text-white'
-                    : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-400'
-                    }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
+            {availableCategories.length > 1 && (
+              <div className="flex flex-wrap justify-center gap-2 mb-4 sm:mb-6">
+                {availableCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition ${selectedCategory === cat
+                      ? 'bg-[#0B192C] text-white'
+                      : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-400'
+                      }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="space-y-3 sm:space-y-4">
-              {packages.filter(pkg => selectedCategory === 'All' || (pkg.category || 'Silver') === selectedCategory).map(pkg => renderPackageCard(pkg))}
+              {packages.length === 0 ? (
+                <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center text-sm text-gray-500">
+                  No packages available right now.
+                </div>
+              ) : (
+                packages.filter(pkg => selectedCategory === 'All' || pkg.category === selectedCategory).map(pkg => renderPackageCard(pkg))
+              )}
             </div>
           </div>
         )}

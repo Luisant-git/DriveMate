@@ -138,14 +138,14 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
     return 'Silver';
   };
 
-  // Category Master state
-  const DEFAULT_PACKAGE_CATEGORIES = ['Silver', 'Silver Plus', 'Gold', 'Platinum', 'Diamond'];
+  // Category Master state (no hardcoded defaults — admins can add/remove any category)
+  const DEFAULT_PACKAGE_CATEGORIES: string[] = [];
   const [customCategories, setCustomCategories] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('admin_subscription_categories');
-      return saved ? JSON.parse(saved) : DEFAULT_PACKAGE_CATEGORIES;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return DEFAULT_PACKAGE_CATEGORIES;
+      return [];
     }
   });
   const [showCategoryMaster, setShowCategoryMaster] = useState(false);
@@ -200,7 +200,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
       console.error('Failed to save categories to localStorage:', err);
     }
     if (packageForm.category === catToDelete) {
-      setPackageForm((prev) => ({ ...prev, category: 'Silver' }));
+      setPackageForm((prev) => ({ ...prev, category: updated[0] || '' }));
     }
   };
 
@@ -1119,7 +1119,12 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                 </div>
 
                 <div className="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden bg-white">
-                  {allCategories.map((cat) => {
+                  {allCategories.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-gray-500">
+                      No categories yet. Add a category above to get started.
+                    </div>
+                  ) : (
+                    allCategories.map((cat) => {
                     const isDefault = DEFAULT_PACKAGE_CATEGORIES.includes(cat);
                     const isSelected = packageForm.category === cat;
                     const pkgCount = packages.filter((p) => (p.category || 'Silver') === cat).length;
@@ -1190,7 +1195,8 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                         </div>
                       </div>
                     );
-                  })}
+                  })
+                  )}
                 </div>
               </div>
             </div>

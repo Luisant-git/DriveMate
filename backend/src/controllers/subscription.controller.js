@@ -116,14 +116,13 @@ const pickNumber = (value, fallback) => {
 
 export const getSubscriptionCategories = async (req, res) => {
   try {
-    const defaultCategories = ['Silver', 'Silver Plus', 'Gold', 'Platinum', 'Diamond'];
     const plans = await prisma.subscriptionPlan.findMany({
       select: { category: true, name: true, description: true },
     });
     const dbCategories = plans
       .map((p) => resolvePlanCategory(p))
       .filter((c) => c && !['general', 'all'].includes(c.toLowerCase()));
-    const allCategories = Array.from(new Set([...defaultCategories, ...dbCategories]));
+    const allCategories = Array.from(new Set(dbCategories));
     res.json(allCategories);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -402,7 +401,7 @@ export const purchaseSubscription = async (req, res) => {
         `UPDATE razorpay_payment_logs SET "referenceId" = $1, "updatedAt" = NOW() WHERE "paymentId" = $2`,
         subscription.id,
         String(transactionId)
-      ).catch(() => {});
+      ).catch(() => { });
       subscription.transactionId = transactionId;
     }
 
@@ -856,7 +855,7 @@ export const payRemainingAmount = async (req, res) => {
         `UPDATE razorpay_payment_logs SET "referenceId" = $1, "updatedAt" = NOW() WHERE "paymentId" = $2`,
         updated.id,
         String(transactionId)
-      ).catch(() => {});
+      ).catch(() => { });
       updated.transactionId = transactionId;
     }
 
@@ -892,13 +891,13 @@ export const settleDriverCommission = async (req, res) => {
     // (rejected / cancelled plans never accrued any excess amount)
     const completedBookings = isPlanDelivered(subscription.status)
       ? await prisma.booking.findMany({
-          where: {
-            driverId: subscription.driverId,
-            status: 'COMPLETED',
-            completedAt: { gte: subscription.startDate, lte: subscription.endDate },
-          },
-          select: { adminCommission: true }
-        })
+        where: {
+          driverId: subscription.driverId,
+          status: 'COMPLETED',
+          completedAt: { gte: subscription.startDate, lte: subscription.endDate },
+        },
+        select: { adminCommission: true }
+      })
       : [];
     const totalCommission = completedBookings.reduce((sum, b) => sum + (b.adminCommission || 0), 0);
     const completedRidesCount = completedBookings.length;
