@@ -239,7 +239,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
             {/* Main Content */}
             <main className="flex-grow">
                 {/* Hero Section (Seamless Full-Width Dark Studio Carousel) */}
-                <section className="relative bg-[#0B121B] text-white overflow-hidden md:min-h-[480px] lg:min-h-[520px] md:flex md:items-center">
+                <section className="relative bg-[#0B121B] text-white overflow-hidden flex flex-col md:min-h-[480px] lg:min-h-[520px] md:flex-row md:items-center">
                     {/* Desktop Full-Width Unified Studio Background Slider Track */}
                     <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
                         <div
@@ -301,8 +301,9 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                         </svg>
                     </button>
 
-                    {/* Hero Content (Alternates Left / Right per slide) */}
-                    <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-16 pt-10 pb-6 sm:pt-12 sm:pb-8 md:py-16">
+                    {/* Hero Content (Alternates Left / Right on Desktop, Bottom / Top on Mobile) */}
+                    <div className={`relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-16 pt-6 pb-8 sm:pt-8 sm:pb-10 md:py-16 ${isRightTextSlide ? 'order-1 md:order-none' : 'order-2 md:order-none'
+                        }`}>
                         <div
                             key={heroIndex}
                             className={`space-y-3.5 text-center mx-auto animate-in fade-in duration-500 ${isRightTextSlide
@@ -359,9 +360,15 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                         </div>
                     </div>
 
-                    {/* Mobile Full-Bleed Sliding Banner */}
-                    <div className="md:hidden relative w-full aspect-[16/9] overflow-hidden">
-                        <div className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-[#0B121B] to-transparent z-[1] pointer-events-none" />
+                    {/* Mobile Sliding Banner (Alternates Top / Bottom, No Layered SVG) */}
+                    <div className={`md:hidden relative w-full aspect-[16/10] overflow-hidden ${
+                        isRightTextSlide ? 'order-2' : 'order-1'
+                    }`}>
+                        <div className={`absolute inset-x-0 h-12 z-[1] pointer-events-none ${
+                            isRightTextSlide
+                                ? 'top-0 bg-gradient-to-b from-[#0B121B] to-transparent'
+                                : 'bottom-0 bg-gradient-to-t from-[#0B121B] to-transparent'
+                        }`} />
                         <div
                             className="flex h-full w-full transition-transform duration-700 ease-out will-change-transform"
                             style={{ transform: `translateX(-${heroIndex * 100}%)` }}
@@ -376,7 +383,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                                 </div>
                             ))}
                         </div>
-                        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 bg-[#0B121B]/65 backdrop-blur-xs px-2.5 py-1 rounded-full">
+                        <div className={`absolute left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 bg-[#0B121B]/65 backdrop-blur-xs px-2.5 py-1 rounded-full ${isRightTextSlide ? 'bottom-3' : 'bottom-8'
+                            }`}>
                             {HERO_SLIDES.map((slide, idx) => (
                                 <button
                                     key={slide.badge}
