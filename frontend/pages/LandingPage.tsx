@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import snpSplashLogo from '../assets/snp-splash-logo.png';
 import PublicHeader from '../components/PublicHeader';
 import { User } from '../types';
 
@@ -217,8 +216,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
             const eased = 1 - Math.pow(1 - elapsed, 3);
             setStatCounts({
                 years: Math.round(15 * eased),
-                drivers: Math.round(100 * eased),
-                trips: Math.round(100000 * eased),
+                drivers: Math.round(10000 * eased),
+                trips: Math.round(2000000 * eased),
                 done: elapsed >= 1,
             });
             if (elapsed < 1) {
@@ -305,9 +304,9 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                 >
                     <div className="flex flex-col items-center gap-3.5 animate-splash-logo">
                         <img
-                            src={snpSplashLogo}
-                            alt="SNP - Work is Worship"
-                            className="w-32 sm:w-40 md:w-44 h-auto object-contain mix-blend-multiply"
+                            src="/snp-logo-2.png"
+                            alt="MAKE CALL SNP"
+                            className="w-56 sm:w-64 md:w-72 h-auto object-contain"
                         />
                         <div className="w-28 sm:w-32 h-1 bg-sky-100 rounded-full overflow-hidden">
                             <div className="w-full h-full bg-gradient-to-r from-[#0B192C] via-sky-500 to-cyan-400 animate-splash-progress" />
@@ -647,7 +646,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                                 </svg>
                             </div>
                             <div className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-white tabular-nums leading-none">
-                                {statCounts.drivers}+
+                                {statCounts.drivers.toLocaleString('en-IN')}+
                             </div>
                             <div className="text-xs sm:text-sm font-semibold text-gray-300 mt-2">
                                 Trained Professional Drivers
@@ -661,7 +660,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                                 </svg>
                             </div>
                             <div className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-white tabular-nums leading-none">
-                                {statCounts.done ? '1 Lakh+' : statCounts.trips.toLocaleString('en-IN')}
+                                {statCounts.done ? '20 Lakhs+' : statCounts.trips.toLocaleString('en-IN')}
                             </div>
                             <div className="text-xs sm:text-sm font-semibold text-gray-300 mt-2">
                                 Trips Completed by Drivers
