@@ -320,14 +320,14 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                             <p className={`text-xs sm:text-sm md:text-[15px] text-gray-200 leading-relaxed ${isRightTextSlide ? 'md:ml-auto' : ''}`}>
                                 {activeHeroSlide.description}
                             </p>
-                            <div className={`grid grid-cols-2 sm:flex sm:flex-row gap-2.5 sm:gap-3 pt-1.5 justify-center max-w-sm sm:max-w-none mx-auto md:mx-0 ${isRightTextSlide ? 'md:justify-end' : 'md:justify-start'
+                            <div className={`flex flex-nowrap items-center gap-2 sm:gap-3 pt-1.5 justify-center mx-auto md:mx-0 ${isRightTextSlide ? 'md:justify-end' : 'md:justify-start'
                                 }`}>
                                 <button
                                     type="button"
-                                    className="inline-flex items-center justify-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-[#0B192C] px-3 sm:px-6 py-2.5 sm:py-3 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all shadow-lg cursor-pointer whitespace-nowrap"
+                                    className="inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-amber-400 hover:bg-amber-300 text-[#0B192C] px-3 sm:px-6 py-2.5 sm:py-3 rounded-full text-[10px] sm:text-xs font-extrabold uppercase tracking-wide sm:tracking-wider transition-all shadow-lg cursor-pointer whitespace-nowrap"
                                     onClick={() => navigate('/download-app')}
                                 >
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
                                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                                         <polyline points="7 10 12 15 17 10" />
                                         <line x1="12" y1="15" x2="12" y2="3" />
@@ -336,7 +336,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                                 </button>
                                 <button
                                     type="button"
-                                    className="bg-white hover:bg-gray-100 text-[#0B192C] px-3 sm:px-7 py-2.5 sm:py-3 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all shadow-lg cursor-pointer whitespace-nowrap"
+                                    className="bg-white hover:bg-gray-100 text-[#0B192C] px-3 sm:px-7 py-2.5 sm:py-3 rounded-full text-[10px] sm:text-xs font-extrabold uppercase tracking-wide sm:tracking-wider transition-all shadow-lg cursor-pointer whitespace-nowrap"
                                     onClick={activeHeroSlide.ctaAction === 'driver' ? goToDriverLogin : onGetStarted}
                                 >
                                     {activeHeroSlide.ctaLabel}
