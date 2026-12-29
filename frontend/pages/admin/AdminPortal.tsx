@@ -498,13 +498,16 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
   return (
     <div className="flex flex-col h-screen bg-gray-50 w-full">
       {/* Top Header with MAKE CALL SNP and Logout */}
-      <div className="bg-[#0B192C] text-white h-16 flex items-center justify-between px-4 z-50 flex-shrink-0">
-        <img src="/snp-logo-2-light.png" alt="MAKE CALL SNP" className="h-9 sm:h-10 w-auto object-contain" />
+      <div className="bg-[#FFFFFF] border-b border-[#E2E8F0] shadow-xs text-[#0F172A] h-16 flex items-center justify-between px-4 z-50 flex-shrink-0">
+        <img src="/snp-logo-2.png" alt="MAKE CALL SNP" className="h-9 sm:h-10 w-auto object-contain" />
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-3">
-            <span className="text-sm font-medium">Admin User</span>
-            <div className="h-8 w-8 bg-white text-black rounded-full flex items-center justify-center font-bold text-sm">
-              A
+            <span className="text-sm font-semibold text-[#0F172A]">Admin User</span>
+            <div className="relative">
+              <div className="h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm bg-[#F1F5F9] text-[#0F172A] border border-[#E2E8F0] ring-2 ring-[#009EFF]/20">
+                A
+              </div>
+              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-[#009EFF] rounded-full border-2 border-white" title="Active"></span>
             </div>
           </div>
           <button
@@ -521,7 +524,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                 }
               });
             }}
-            className="text-sm bg-gray-800 hover:bg-gray-700 px-4 py-2 rounded-full transition-colors"
+            className="text-xs sm:text-sm bg-[#0F172A] hover:bg-[#1E293B] text-white font-bold px-4 py-2 rounded-full transition shadow-xs cursor-pointer active:scale-95"
           >
             Logout
           </button>

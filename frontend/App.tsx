@@ -23,7 +23,6 @@ import DownloadAppPage from './pages/DownloadAppPage';
 import PrivacyPage from './pages/privacy';
 import TermsPage from './pages/terms';
 import { LanguageProvider } from './context/LanguageContext';
-import snpSplashLogo from './assets/snp-splash-logo.png';
 import PublicHeader from './components/PublicHeader';
 import PublicFooter from './components/PublicFooter';
 
@@ -151,9 +150,9 @@ const App: React.FC = () => {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-6">
         <img
-          src={snpSplashLogo}
-          alt="SNP - Work is Worship"
-          className="w-32 sm:w-40 md:w-44 h-auto object-contain mix-blend-multiply animate-pulse"
+          src="/snp-logo-2.png"
+          alt="MAKE CALL SNP"
+          className="w-56 sm:w-64 md:w-72 h-auto object-contain animate-pulse"
         />
       </div>
     );
