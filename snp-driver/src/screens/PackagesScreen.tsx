@@ -17,6 +17,7 @@ import { openRazorpayCheckout } from '../utils/razorpay';
 
 const PackagesScreen = () => {
   const [packages, setPackages] = useState<any[]>([]);
+  const [orderedCategories, setOrderedCategories] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedPackage, setSelectedPackage] = useState<any>(null);
   const [modalVisible, setModalVisible] = useState(false);
@@ -38,10 +39,29 @@ const PackagesScreen = () => {
   const hideAlert = () => setAlertInfo(prev => ({ ...prev, visible: false }));
 
   const availableCategories = useMemo(() => {
-    const defaults = ['Silver', 'Silver Plus', 'Gold', 'Gold Plus', 'Platinum', 'Diamond'];
-    const pkgCats = packages.map(p => p.category).filter(Boolean);
-    return ['All', ...Array.from(new Set([...defaults, ...pkgCats]))];
-  }, [packages]);
+    const pkgCats = packages.map(p => (p.category || '').trim()).filter(Boolean);
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const raw of [...orderedCategories, ...pkgCats]) {
+      const clean = (raw || '').trim();
+      const lower = clean.toLowerCase();
+      if (!clean || lower === 'all' || seen.has(lower)) continue;
+      if (pkgCats.some(c => c.toLowerCase() === lower)) {
+        seen.add(lower);
+        result.push(clean);
+      }
+    }
+    return ['All', ...result];
+  }, [packages, orderedCategories]);
+
+  useEffect(() => {
+    if (
+      selectedCategory !== 'All' &&
+      !availableCategories.some(c => c.toLowerCase() === selectedCategory.toLowerCase())
+    ) {
+      setSelectedCategory('All');
+    }
+  }, [availableCategories, selectedCategory]);
 
   useEffect(() => {
     fetchAll();
@@ -60,6 +80,9 @@ const PackagesScreen = () => {
         category: pkg.category || pkg.plan?.category || pkg.type || '',
       }));
       setPackages(normalized);
+      if (Array.isArray(pkgData?.categories)) {
+        setOrderedCategories(pkgData.categories);
+      }
       setPayLaterAllowed(Boolean((profileData?.user || profileData)?.payLaterAllowed));
 
       if (subData?.activeSubscriptions && Array.isArray(subData.activeSubscriptions)) {

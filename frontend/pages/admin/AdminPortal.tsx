@@ -16,8 +16,8 @@ import BookingRoutingConfig from './BookingRoutingConfig';
 import AdminDeletedAccounts from './AdminDeletedAccounts';
 import AdminJobRequirements from './AdminJobRequirements';
 import PaymentLogs from './PaymentLogs';
-import { createSubscriptionPlan, deleteSubscriptionPlan, getSubscriptionPlans, updateSubscriptionPlan, getSubscriptionCategories, renameSubscriptionCategory, deleteSubscriptionCategory } from '@/api/subscription.js';
-import { FaClipboardList, FaCheckCircle, FaCar, FaUsers, FaBullseye, FaBox, FaFileAlt, FaMoneyBillWave, FaMapMarkerAlt, FaCreditCard, FaChartBar, FaChartArea, FaTrashAlt, FaEdit } from 'react-icons/fa';
+import { createSubscriptionPlan, deleteSubscriptionPlan, getSubscriptionPlans, updateSubscriptionPlan, getSubscriptionCategories, createSubscriptionCategory, reorderSubscriptionCategories, renameSubscriptionCategory, deleteSubscriptionCategory } from '@/api/subscription.js';
+import { FaClipboardList, FaCheckCircle, FaCar, FaUsers, FaBullseye, FaBox, FaFileAlt, FaMoneyBillWave, FaMapMarkerAlt, FaCreditCard, FaChartBar, FaChartArea, FaTrashAlt, FaEdit, FaArrowUp, FaArrowDown } from 'react-icons/fa';
 import { BiAnalyse, BiError } from 'react-icons/bi';
 import ConfirmModal from '../../components/common/ConfirmModal';
 
@@ -154,11 +154,14 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
   const [showCategoryMaster, setShowCategoryMaster] = useState(false);
   const [newCategoryInput, setNewCategoryInput] = useState('');
   const [categoryMasterError, setCategoryMasterError] = useState('');
+  const [categoryMasterSuccess, setCategoryMasterSuccess] = useState('');
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
   const [editingCategoryInput, setEditingCategoryInput] = useState('');
   const [isCategoryMutating, setIsCategoryMutating] = useState(false);
+  const [categoryOrderDrafts, setCategoryOrderDrafts] = useState<Record<string, string>>({});
+  const [isOrderDirty, setIsOrderDirty] = useState(false);
 
-  // Combined unique list of categories from defaults + custom + existing packages
+  // Combined unique list of categories ordered by server/saved Category Master order
   const allCategories = useMemo(() => {
     const pkgCats = packages.map((p) => resolvePlanCategory(p)).filter(Boolean) as string[];
     const seen = new Set<string>();
@@ -172,6 +175,16 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
     }
     return result;
   }, [packages, customCategories]);
+
+  useEffect(() => {
+    if (!isOrderDirty) {
+      const next: Record<string, string> = {};
+      allCategories.forEach((cat, idx) => {
+        next[cat] = String(idx + 1);
+      });
+      setCategoryOrderDrafts(next);
+    }
+  }, [allCategories, isOrderDirty]);
 
   const hasUncategorizedPackages = useMemo(
     () => packages.some((p) => resolvePlanCategory(p).toLowerCase() === 'uncategorized'),
@@ -187,7 +200,79 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
     }
   };
 
-  const handleAddCategory = (name: string) => {
+  const persistCategoryOrder = async (orderedNames: string[]) => {
+    setIsCategoryMutating(true);
+    setCategoryMasterError('');
+    setCategoryMasterSuccess('');
+    try {
+      const res = await reorderSubscriptionCategories(orderedNames);
+      if (!res.success) {
+        setCategoryMasterError(res.message || 'Failed to save category order');
+        return;
+      }
+      const savedOrder: string[] = Array.isArray(res.data?.categories)
+        ? res.data.categories
+        : orderedNames;
+      persistCustomCategories(savedOrder);
+      const nextDrafts: Record<string, string> = {};
+      savedOrder.forEach((cat, idx) => {
+        nextDrafts[cat] = String(idx + 1);
+      });
+      setCategoryOrderDrafts(nextDrafts);
+      setIsOrderDirty(false);
+      setCategoryMasterSuccess('Category order saved! Applied to Admin & Driver portals.');
+      await fetchPackages();
+    } catch (err) {
+      console.error('Failed to reorder categories:', err);
+      setCategoryMasterError('Failed to save category order');
+    } finally {
+      setIsCategoryMutating(false);
+    }
+  };
+
+  const handleMoveCategory = async (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= allCategories.length) return;
+    const reordered = [...allCategories];
+    [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
+    await persistCategoryOrder(reordered);
+  };
+
+  const handleOrderDraftChange = (cat: string, value: string) => {
+    setCategoryOrderDrafts((prev) => ({ ...prev, [cat]: value }));
+    setIsOrderDirty(true);
+    if (categoryMasterSuccess) setCategoryMasterSuccess('');
+    if (categoryMasterError) setCategoryMasterError('');
+  };
+
+  const handleSaveCategoryOrder = async () => {
+    const sorted = allCategories
+      .map((cat, idx) => {
+        const raw = categoryOrderDrafts[cat];
+        const parsed = raw !== undefined && raw.trim() !== '' ? Number(raw) : idx + 1;
+        return {
+          cat,
+          order: Number.isFinite(parsed) && parsed > 0 ? parsed : idx + 1,
+          idx,
+        };
+      })
+      .sort((a, b) => (a.order !== b.order ? a.order - b.order : a.idx - b.idx))
+      .map((item) => item.cat);
+
+    await persistCategoryOrder(sorted);
+  };
+
+  const handleResetCategoryOrderDrafts = () => {
+    const reset: Record<string, string> = {};
+    allCategories.forEach((cat, idx) => {
+      reset[cat] = String(idx + 1);
+    });
+    setCategoryOrderDrafts(reset);
+    setIsOrderDirty(false);
+    setCategoryMasterError('');
+  };
+
+  const handleAddCategory = async (name: string) => {
     const trimmed = name.trim();
     if (!trimmed) {
       setCategoryMasterError('Category name cannot be empty');
@@ -201,14 +286,31 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
       setCategoryMasterError(`Category "${trimmed}" already exists`);
       return;
     }
-    const updated = Array.from(new Set([...customCategories, trimmed]));
-    persistCustomCategories(updated);
-    setPackageForm((prev) => ({
-      ...prev,
-      category: trimmed,
-    }));
-    setNewCategoryInput('');
+
+    setIsCategoryMutating(true);
     setCategoryMasterError('');
+    setCategoryMasterSuccess('');
+    try {
+      const res = await createSubscriptionCategory(trimmed, allCategories.length + 1);
+      if (!res.success) {
+        setCategoryMasterError(res.message || 'Failed to add category');
+        return;
+      }
+      const updated = Array.from(new Set([...allCategories, trimmed]));
+      persistCustomCategories(updated);
+      setPackageForm((prev) => ({
+        ...prev,
+        category: trimmed,
+      }));
+      setNewCategoryInput('');
+      setCategoryMasterSuccess(`Category "${trimmed}" added.`);
+      await fetchPackages();
+    } catch (err) {
+      console.error('Failed to add category:', err);
+      setCategoryMasterError('Failed to add category');
+    } finally {
+      setIsCategoryMutating(false);
+    }
   };
 
   const handleRenameCategory = async (oldName: string, newName: string) => {
@@ -1255,13 +1357,13 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
       {/* CATEGORY MASTER MODAL */}
       {showCategoryMaster && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-scale-up">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden animate-scale-up">
             <div className="flex items-center justify-between px-6 py-4 bg-[#0B192C] text-white">
               <div className="flex items-center gap-2">
                 <span className="text-lg">🏷️</span>
                 <div>
                   <h3 className="text-base font-bold text-white">Subscription Category Master</h3>
-                  <p className="text-xs text-gray-300">Manage package categories for driver subscription plans</p>
+                  <p className="text-xs text-gray-300">Manage categories &amp; display order for Admin &amp; Driver portals</p>
                 </div>
               </div>
               <button
@@ -1269,9 +1371,11 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                 onClick={() => {
                   setShowCategoryMaster(false);
                   setCategoryMasterError('');
+                  setCategoryMasterSuccess('');
                   setNewCategoryInput('');
                   setEditingCategory(null);
                   setEditingCategoryInput('');
+                  handleResetCategoryOrderDrafts();
                 }}
                 className="text-gray-300 hover:text-white text-lg font-bold p-1 rounded hover:bg-white/10 transition"
               >
@@ -1292,6 +1396,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                     onChange={(e) => {
                       setNewCategoryInput(e.target.value);
                       if (categoryMasterError) setCategoryMasterError('');
+                      if (categoryMasterSuccess) setCategoryMasterSuccess('');
                     }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
@@ -1314,16 +1419,45 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                 {categoryMasterError && (
                   <p className="text-xs text-red-500 font-medium mt-2">{categoryMasterError}</p>
                 )}
+                {categoryMasterSuccess && (
+                  <p className="text-xs text-emerald-600 font-medium mt-2">{categoryMasterSuccess}</p>
+                )}
               </div>
 
               {/* Existing Categories list */}
               <div>
-                <div className="flex justify-between items-center mb-2.5">
+                <div className="flex flex-wrap justify-between items-center gap-2 mb-2.5">
                   <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider">
                     All Categories ({allCategories.length})
                   </h4>
-                  <span className="text-[11px] text-gray-400">Edit, delete, or select a category</span>
+                  <span className="text-[11px] text-gray-400">Set order # or use ↑↓ arrows (applies to Admin &amp; Driver)</span>
                 </div>
+
+                {isOrderDirty && (
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                    <span className="text-xs font-semibold text-amber-800">
+                      Order numbers changed. Save to apply to Admin &amp; Driver portals.
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isCategoryMutating}
+                        onClick={handleResetCategoryOrderDrafts}
+                        className="px-2.5 py-1 text-xs font-bold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-md transition disabled:opacity-50"
+                      >
+                        Reset
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isCategoryMutating}
+                        onClick={handleSaveCategoryOrder}
+                        className="px-3 py-1 text-xs font-bold text-white bg-[#0B192C] hover:bg-[#142942] rounded-md transition disabled:opacity-50"
+                      >
+                        {isCategoryMutating ? 'Saving...' : 'Save Order'}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden bg-white">
                   {allCategories.length === 0 ? (
@@ -1331,7 +1465,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                       No categories yet. Add a category above to get started.
                     </div>
                   ) : (
-                    allCategories.map((cat) => {
+                    allCategories.map((cat, index) => {
                     const isDefault = DEFAULT_PACKAGE_CATEGORIES.includes(cat);
                     const isSelected = packageForm.category === cat;
                     const isEditing = editingCategory === cat;
@@ -1393,8 +1527,47 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                         ) : (
                           <>
                             <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="flex items-center gap-1 shrink-0" title="Display order">
+                                <input
+                                  type="number"
+                                  min={1}
+                                  value={categoryOrderDrafts[cat] ?? String(index + 1)}
+                                  onChange={(e) => handleOrderDraftChange(cat, e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      handleSaveCategoryOrder();
+                                    }
+                                  }}
+                                  disabled={isCategoryMutating}
+                                  aria-label={`Order for ${cat}`}
+                                  className="w-11 text-center border border-gray-300 rounded-md py-1 px-1 text-xs font-bold text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#0B192C] disabled:opacity-50"
+                                />
+                                <div className="flex flex-col gap-0.5">
+                                  <button
+                                    type="button"
+                                    title="Move up"
+                                    aria-label={`Move ${cat} up`}
+                                    disabled={isCategoryMutating || index === 0}
+                                    onClick={() => handleMoveCategory(index, -1)}
+                                    className="p-0.5 text-gray-400 hover:text-[#0B192C] hover:bg-gray-100 rounded disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-gray-400 transition"
+                                  >
+                                    <FaArrowUp className="w-2.5 h-2.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="Move down"
+                                    aria-label={`Move ${cat} down`}
+                                    disabled={isCategoryMutating || index === allCategories.length - 1}
+                                    onClick={() => handleMoveCategory(index, 1)}
+                                    className="p-0.5 text-gray-400 hover:text-[#0B192C] hover:bg-gray-100 rounded disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-gray-400 transition"
+                                  >
+                                    <FaArrowDown className="w-2.5 h-2.5" />
+                                  </button>
+                                </div>
+                              </div>
                               <span
-                                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                                className={`w-2 h-2 rounded-full shrink-0 ${
                                   isSelected ? 'bg-[#0B192C]' : 'bg-gray-300'
                                 }`}
                               />
@@ -1474,15 +1647,27 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
               </div>
             </div>
 
-            <div className="px-6 py-3.5 bg-gray-50 border-t border-gray-100 flex justify-end">
+            <div className="px-6 py-3.5 bg-gray-50 border-t border-gray-100 flex justify-end gap-2">
+              {isOrderDirty && (
+                <button
+                  type="button"
+                  disabled={isCategoryMutating}
+                  onClick={handleSaveCategoryOrder}
+                  className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition disabled:opacity-60"
+                >
+                  {isCategoryMutating ? 'Saving...' : 'Save Order'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   setShowCategoryMaster(false);
                   setCategoryMasterError('');
+                  setCategoryMasterSuccess('');
                   setNewCategoryInput('');
                   setEditingCategory(null);
                   setEditingCategoryInput('');
+                  handleResetCategoryOrderDrafts();
                 }}
                 className="px-5 py-2 text-xs font-bold text-white bg-[#0B192C] hover:bg-[#142942] rounded-lg transition"
               >

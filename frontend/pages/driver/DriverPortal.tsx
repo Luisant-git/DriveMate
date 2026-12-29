@@ -87,11 +87,32 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
   const [driver, setDriver] = useState<Driver>(initialDriver);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [packages, setPackages] = useState<SubscriptionPackage[]>([]);
+  const [orderedCategories, setOrderedCategories] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const availableCategories = useMemo(() => {
-    const pkgCats = packages.map((p) => p.category).filter(Boolean);
-    return ['All', ...Array.from(new Set(pkgCats))];
-  }, [packages]);
+    const pkgCats = packages.map((p) => (p.category || '').trim()).filter(Boolean);
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const raw of [...orderedCategories, ...pkgCats]) {
+      const clean = (raw || '').trim();
+      const lower = clean.toLowerCase();
+      if (!clean || lower === 'all' || seen.has(lower)) continue;
+      if (pkgCats.some((c) => c.toLowerCase() === lower)) {
+        seen.add(lower);
+        result.push(clean);
+      }
+    }
+    return ['All', ...result];
+  }, [packages, orderedCategories]);
+
+  useEffect(() => {
+    if (
+      selectedCategory !== 'All' &&
+      !availableCategories.some((c) => c.toLowerCase() === selectedCategory.toLowerCase())
+    ) {
+      setSelectedCategory('All');
+    }
+  }, [availableCategories, selectedCategory]);
   const [currentSubscription, setCurrentSubscription] = useState<any>(null);
   const [activeSubscriptions, setActiveSubscriptions] = useState<any[]>([]);
   const [showPaymentModal, setShowPaymentModal] = useState<boolean>(false);
@@ -308,7 +329,10 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
         });
         const data = await response.json();
         if (data.success) {
-          setPackages(data.packages);
+          setPackages(Array.isArray(data.packages) ? data.packages : []);
+          if (Array.isArray(data.categories)) {
+            setOrderedCategories(data.categories);
+          }
         }
       } catch (error) {
         console.error('Error fetching packages:', error);
@@ -1172,7 +1196,7 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
                   No packages available right now.
                 </div>
               ) : (
-                packages.filter(pkg => selectedCategory === 'All' || pkg.category === selectedCategory).map(pkg => renderPackageCard(pkg))
+                packages.filter(pkg => selectedCategory === 'All' || (pkg.category || '').trim().toLowerCase() === selectedCategory.trim().toLowerCase()).map(pkg => renderPackageCard(pkg))
               )}
             </div>
           </div>

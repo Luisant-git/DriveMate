@@ -40,9 +40,10 @@ export const getSubscriptionPlans = async () => {
 };
 
 // GET all subscription categories
-export const getSubscriptionCategories = async () => {
+export const getSubscriptionCategories = async (options = {}) => {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/subscriptions/categories`, {
+    const query = options?.includeMeta ? '?includeMeta=true' : '';
+    const res = await fetch(`${API_BASE_URL}/api/subscriptions/categories${query}`, {
       method: 'GET',
       headers: getAuthHeaders(),
       credentials: 'include',
@@ -50,6 +51,42 @@ export const getSubscriptionCategories = async () => {
     return await handleResponse(res);
   } catch {
     return { success: false, data: [], message: 'Network error' };
+  }
+};
+
+// CREATE subscription category (Admin)
+export const createSubscriptionCategory = async (name, sortOrder) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/subscriptions/categories`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({
+        name,
+        ...(sortOrder !== undefined ? { sortOrder } : {}),
+      }),
+      credentials: 'include',
+    });
+    return await handleResponse(res);
+  } catch {
+    return { success: false, message: 'Network error' };
+  }
+};
+
+// REORDER subscription categories (Admin)
+export const reorderSubscriptionCategories = async (order) => {
+  try {
+    const payload = Array.isArray(order) && typeof order[0] === 'string'
+      ? { categories: order }
+      : { order };
+    const res = await fetch(`${API_BASE_URL}/api/subscriptions/categories/order`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+      credentials: 'include',
+    });
+    return await handleResponse(res);
+  } catch {
+    return { success: false, message: 'Network error' };
   }
 };
 
