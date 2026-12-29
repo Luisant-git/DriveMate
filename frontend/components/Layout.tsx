@@ -31,6 +31,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser, onLogout, onSwit
 
   const closeConfirm = () => setConfirmConfig(prev => ({ ...prev, isOpen: false }));
   const isCustomer = currentUser?.role === UserRole.CUSTOMER;
+  const isLightNav = isCustomer || currentUser?.role === UserRole.DRIVER;
 
   return (
     <div className="min-h-screen bg-white flex flex-col font-sans text-black">
@@ -38,7 +39,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser, onLogout, onSwit
       <nav className={`h-16 sticky top-0 z-50 transition-colors ${
         currentUser?.role === UserRole.ADMIN ? 'hidden' : ''
       } ${
-        isCustomer
+        isLightNav
           ? 'bg-[#FFFFFF] border-b border-[#E2E8F0] shadow-xs'
           : 'bg-[#0B192C] text-white'
       }`}>
@@ -49,7 +50,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser, onLogout, onSwit
             <img src={carlogo} alt="" className="h-7 w-auto object-contain sm:hidden" />
             {/* Desktop: full MAKE CALL SNP brand logo */}
             <img
-              src={isCustomer ? '/snp-logo-2.png' : '/snp-logo-2-light.png'}
+              src={isLightNav ? '/snp-logo-2.png' : '/snp-logo-2-light.png'}
               alt="MAKE CALL SNP"
               className="hidden sm:block h-10 w-auto object-contain"
             />
@@ -57,19 +58,19 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser, onLogout, onSwit
 
           {/* Right Actions */}
           <div className="flex items-center gap-3 sm:gap-4">
-            <UberLanguageSelector variant={isCustomer ? 'customer' : 'navbar'} />
+            <UberLanguageSelector variant={isLightNav ? 'customer' : 'navbar'} />
             {currentUser && (
               <>
                 <div className="flex items-center gap-2 sm:gap-3" title={currentUser.name || 'User'}>
                   <div className="relative">
                     <div className={`h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm ${
-                      isCustomer 
+                      isLightNav 
                         ? 'bg-[#F1F5F9] text-[#0F172A] border border-[#E2E8F0] ring-2 ring-[#009EFF]/20' 
                         : 'bg-white text-black'
                     }`}>
                       {(currentUser.name?.trim()?.[0] || 'U').toUpperCase()}
                     </div>
-                    {isCustomer && (
+                    {isLightNav && (
                       <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-[#009EFF] rounded-full border-2 border-white" title="Active"></span>
                     )}
                   </div>
@@ -89,7 +90,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser, onLogout, onSwit
                     });
                   }}
                   className={`text-xs sm:text-sm px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full transition font-bold shadow-xs cursor-pointer ${
-                    isCustomer
+                    isLightNav
                       ? 'bg-[#0F172A] hover:bg-[#1E293B] text-white active:scale-95'
                       : 'bg-gray-800 hover:bg-gray-700 text-white font-medium'
                   }`}

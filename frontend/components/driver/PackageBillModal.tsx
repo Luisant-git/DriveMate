@@ -141,8 +141,8 @@ export const PackageBillModal: React.FC<PackageBillModalProps> = ({
   const statusBadge = isPaid
     ? { label: 'PAID', classes: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' }
     : isOverdue
-    ? { label: 'OVERDUE', classes: 'bg-red-500/20 text-red-300 border-red-400/40' }
-    : { label: 'PARTIAL PAID', classes: 'bg-amber-500/20 text-amber-300 border-amber-400/40' };
+      ? { label: 'OVERDUE', classes: 'bg-red-500/20 text-red-300 border-red-400/40' }
+      : { label: 'PARTIAL PAID', classes: 'bg-amber-500/20 text-amber-300 border-amber-400/40' };
 
   const recipientName = bill.driver?.name || driverName || 'Driver Partner';
   const recipientPhone = bill.driver?.phone || driverPhone || '';
