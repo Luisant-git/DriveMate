@@ -1299,7 +1299,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                         handleAddCategory(newCategoryInput);
                       }
                     }}
-                    placeholder="e.g. Bronze, Executive, VIP, Night Owl..."
+                    placeholder="e.g. Silver, Silver Plus, Gold, Gold Plus..."
                     className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B192C] bg-white"
                   />
                   <button
