@@ -3,6 +3,8 @@ import {
   createSubscriptionPlan,
   getSubscriptionPlans,
   getSubscriptionCategories,
+  renameSubscriptionCategory,
+  deleteSubscriptionCategory,
   purchaseSubscription,
   getDriverSubscription,
   updateSubscriptionPlan,
@@ -59,6 +61,8 @@ const router = express.Router();
  *         description: Plan created successfully
  */
 router.get('/categories', getSubscriptionCategories);
+router.put('/categories', authenticateToken, requireRole(['ADMIN']), renameSubscriptionCategory);
+router.delete('/categories', authenticateToken, requireRole(['ADMIN']), deleteSubscriptionCategory);
 
 router.post('/plans', authenticateToken, requireRole(['ADMIN']), createSubscriptionPlan);
 

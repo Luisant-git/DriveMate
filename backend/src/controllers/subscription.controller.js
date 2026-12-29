@@ -59,6 +59,9 @@ const VALID_CATEGORIES = ['Silver', 'Silver Plus', 'Gold', 'Platinum', 'Diamond'
 
 export const resolvePlanCategory = (plan = {}) => {
   const currentCat = (plan.category || '').trim();
+  if (currentCat.toLowerCase() === 'uncategorized') {
+    return 'Uncategorized';
+  }
   if (currentCat && !['general', 'all'].includes(currentCat.toLowerCase())) {
     return currentCat;
   }
@@ -117,13 +120,98 @@ const pickNumber = (value, fallback) => {
 export const getSubscriptionCategories = async (req, res) => {
   try {
     const plans = await prisma.subscriptionPlan.findMany({
-      select: { category: true, name: true, description: true },
+      select: { category: true, name: true, description: true, type: true },
     });
     const dbCategories = plans
       .map((p) => resolvePlanCategory(p))
-      .filter((c) => c && !['general', 'all'].includes(c.toLowerCase()));
+      .filter((c) => c && !['general', 'all', 'uncategorized'].includes(c.toLowerCase()));
     const allCategories = Array.from(new Set(dbCategories));
     res.json(allCategories);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const renameSubscriptionCategory = async (req, res) => {
+  try {
+    const trimmedOld = (req.body?.oldName || '').trim();
+    const trimmedNew = (req.body?.newName || '').trim();
+
+    if (!trimmedOld || !trimmedNew) {
+      return res.status(400).json({ error: 'Both old and new category names are required' });
+    }
+    if (['all', 'general', 'uncategorized'].includes(trimmedNew.toLowerCase())) {
+      return res.status(400).json({ error: `"${trimmedNew}" is reserved and cannot be used as a category name` });
+    }
+
+    const plans = await prisma.subscriptionPlan.findMany({
+      select: { id: true, category: true, name: true, description: true, type: true },
+    });
+
+    const existingConflict = plans.some((p) => {
+      const resolved = resolvePlanCategory(p);
+      return (
+        resolved.toLowerCase() === trimmedNew.toLowerCase() &&
+        resolved.toLowerCase() !== trimmedOld.toLowerCase()
+      );
+    });
+    if (existingConflict) {
+      return res.status(400).json({ error: `Category "${trimmedNew}" already exists` });
+    }
+
+    const matchingIds = plans
+      .filter((p) => resolvePlanCategory(p).toLowerCase() === trimmedOld.toLowerCase())
+      .map((p) => p.id);
+
+    if (matchingIds.length > 0) {
+      await prisma.subscriptionPlan.updateMany({
+        where: { id: { in: matchingIds } },
+        data: { category: trimmedNew },
+      });
+    }
+
+    res.json({
+      success: true,
+      oldName: trimmedOld,
+      newName: trimmedNew,
+      updatedCount: matchingIds.length,
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const deleteSubscriptionCategory = async (req, res) => {
+  try {
+    const rawName = req.body?.name ?? req.query?.name ?? '';
+    const trimmedName = String(rawName).trim();
+    if (!trimmedName) {
+      return res.status(400).json({ error: 'Category name is required' });
+    }
+
+    const reassignTo = (req.body?.reassignTo || '').trim() || 'Uncategorized';
+
+    const plans = await prisma.subscriptionPlan.findMany({
+      select: { id: true, category: true, name: true, description: true, type: true },
+    });
+
+    const matchingIds = plans
+      .filter((p) => resolvePlanCategory(p).toLowerCase() === trimmedName.toLowerCase())
+      .map((p) => p.id);
+
+    if (matchingIds.length > 0) {
+      await prisma.subscriptionPlan.updateMany({
+        where: { id: { in: matchingIds } },
+        data: { category: reassignTo },
+      });
+    }
+
+    res.json({
+      success: true,
+      deletedCategory: trimmedName,
+      movedTo: reassignTo,
+      updatedCount: matchingIds.length,
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -258,13 +346,20 @@ export const updateSubscriptionPlan = async (req, res) => {
 export const deleteSubscriptionPlan = async (req, res) => {
   try {
     const id = req.params.id;
+    const existing = await prisma.subscriptionPlan.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ error: 'Package not found' });
+    }
 
-    await prisma.subscriptionPlan.update({
-      where: { id },
-      data: { isActive: false },
-    });
+    const subCount = await prisma.subscription.count({ where: { planId: id } });
+    if (subCount > 0) {
+      return res.status(400).json({
+        error: `Cannot delete "${existing.name}" because ${subCount} driver subscription(s) are linked to it. Deactivate it instead.`,
+      });
+    }
 
-    res.status(204).send();
+    await prisma.subscriptionPlan.delete({ where: { id } });
+    res.json({ success: true, message: 'Package deleted successfully' });
   } catch (error) {
     res.status(400).json({ error: error.message });
   }
