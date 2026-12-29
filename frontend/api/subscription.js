@@ -53,6 +53,36 @@ export const getSubscriptionCategories = async () => {
   }
 };
 
+// RENAME subscription category (Admin)
+export const renameSubscriptionCategory = async (oldName, newName) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/subscriptions/categories`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ oldName, newName }),
+      credentials: 'include',
+    });
+    return await handleResponse(res);
+  } catch {
+    return { success: false, message: 'Network error' };
+  }
+};
+
+// DELETE subscription category (Admin)
+export const deleteSubscriptionCategory = async (name, reassignTo) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/subscriptions/categories`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ name, ...(reassignTo ? { reassignTo } : {}) }),
+      credentials: 'include',
+    });
+    return await handleResponse(res);
+  } catch {
+    return { success: false, message: 'Network error' };
+  }
+};
+
 // CREATE subscription plan (Admin)
 export const createSubscriptionPlan = async (planData) => {
   // planData: { name, duration, price, description, (optional) type }
