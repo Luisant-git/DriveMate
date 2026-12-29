@@ -1,5 +1,6 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { DeviceEventEmitter } from 'react-native';
 
 export const API_BASE_URL = 'https://api.makecallsnp.com';
 
@@ -24,6 +25,7 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401) {
       await AsyncStorage.removeItem('token');
       await AsyncStorage.removeItem('profile');
+      DeviceEventEmitter.emit('auth-token-invalid');
     }
     return Promise.reject(error);
   }

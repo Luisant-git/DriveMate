@@ -1,6 +1,6 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ActivityIndicator, View } from 'react-native';
+import { DeviceEventEmitter } from 'react-native';
 
 interface AuthContextData {
   isLoading: boolean;
@@ -28,6 +28,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     };
 
     bootstrapAsync();
+  }, []);
+
+  useEffect(() => {
+    const listener = DeviceEventEmitter.addListener('auth-token-invalid', () => {
+      setUserToken(null);
+      setIsLoading(false);
+    });
+    return () => listener.remove();
   }, []);
 
   const authContext = {

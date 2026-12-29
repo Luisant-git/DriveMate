@@ -10,8 +10,13 @@ export const getMyTrips = async () => {
   try {
     const response = await apiClient.get('/bookings/my-bookings');
     return response.data;
-  } catch (error) {
-    return { bookings: [] };
+  } catch (error: any) {
+    throw new Error(
+      error?.response?.data?.error ||
+      error?.response?.data?.message ||
+      error?.message ||
+      'Unable to load trips'
+    );
   }
 };
 

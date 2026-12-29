@@ -8,7 +8,7 @@ const TripsScreen = () => {
   const { userToken } = useAuth();
   const [trips, setTrips] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [initialLoading, setInitialLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showDriverModal, setShowDriverModal] = useState(false);
   const [selectedDriver, setSelectedDriver] = useState<any>(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -27,43 +27,51 @@ const TripsScreen = () => {
     if (!userToken) {
       setTrips([]);
       setLoading(false);
+      setLoadError(null);
       return;
     }
 
-    if (initialLoading) {
-      setLoading(true);
-    }
-    const res = await getMyTrips();
+    setLoading(true);
+    setLoadError(null);
 
-    const rawBookings = Array.isArray(res?.bookings)
-      ? res.bookings
-      : Array.isArray(res?.data?.bookings)
-      ? res.data.bookings
-      : Array.isArray(res?.data)
-      ? res.data
-      : [];
+    let lastError: any = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await getMyTrips();
+        const rawBookings = Array.isArray(res?.bookings)
+          ? res.bookings
+          : Array.isArray(res?.data?.bookings)
+          ? res.data.bookings
+          : Array.isArray(res?.data)
+          ? res.data
+          : [];
 
-    const allBookings = rawBookings;
+        const processedTrips = rawBookings.map((trip: any) => {
+          const normalizedStatus = normalizeStatus(trip.status);
+          const allocatedStatuses = ['DRIVER_ALLOCATED', 'ACCEPTED', 'ARRIVED', 'STARTED', 'ON_TRIP'];
+          if (allocatedStatuses.includes(normalizedStatus)) {
+            return { ...trip, status: 'DRIVER_ALLOCATED' };
+          }
+          return { ...trip, status: normalizedStatus || trip.status };
+        });
 
-    const processedTrips = allBookings.map((trip: any) => {
-      const normalizedStatus = normalizeStatus(trip.status);
-      const allocatedStatuses = ['DRIVER_ALLOCATED', 'DRIVER_ALLOCATED', 'ACCEPTED', 'ARRIVED', 'STARTED', 'ON_TRIP'];
-      if (allocatedStatuses.includes(normalizedStatus)) {
-        // Normalize status to DRIVER_ALLOCATED to group them
-        return { ...trip, status: 'DRIVER_ALLOCATED' };
+        const validStatuses = ['PENDING', 'CONFIRMED', 'DRIVER_ALLOCATED', 'COMPLETED', 'CANCELLED'];
+        setTrips(processedTrips.filter((trip: any) =>
+          validStatuses.includes(normalizeStatus(trip.status))
+        ));
+        setLoading(false);
+        return;
+      } catch (error: any) {
+        lastError = error;
+        if (attempt < 2) {
+          await new Promise(resolve => setTimeout(resolve, 700 * (attempt + 1)));
+        }
       }
-      return { ...trip, status: normalizedStatus || trip.status };
-    });
+    }
 
-    // Only show trips with one of the supported statuses
-    const validStatuses = ['PENDING', 'CONFIRMED', 'DRIVER_ALLOCATED', 'COMPLETED', 'CANCELLED'];
-    const filteredTrips = processedTrips.filter((trip: any) =>
-      validStatuses.includes(normalizeStatus(trip.status))
-    );
-
-    setTrips(filteredTrips);
+    setTrips([]);
     setLoading(false);
-    setInitialLoading(false);
+    setLoadError(lastError?.message || 'Unable to load trips');
   }, [userToken]);
 
   useFocusEffect(
@@ -434,6 +442,18 @@ const TripsScreen = () => {
 
   if (loading) return <ActivityIndicator style={{marginTop: 50}} size="large" />;
 
+  if (loadError) {
+    return (
+      <View style={styles.errorContainer}>
+        <Text style={styles.errorTitle}>Unable to load trips</Text>
+        <Text style={styles.errorMessage}>{loadError}</Text>
+        <TouchableOpacity style={styles.retryButton} onPress={loadTrips}>
+          <Text style={styles.retryText}>Retry</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   const getImgUrl = (val: any) => (typeof val === 'string' ? val : val?.url || val?.uri || null);
 
   const profileImgUri = getImgUrl(selectedDriver?.documents?.photo || selectedDriver?.photo || selectedDriver?.profileImage || selectedDriver?.profilePic || selectedDriver?.avatar || selectedDriver?.image || selectedDriver?.profile_image);
@@ -608,6 +628,11 @@ const TripsScreen = () => {
 };
 
 const styles = StyleSheet.create({
+  errorContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+  errorTitle: { fontSize: 18, fontWeight: '800', color: '#111827', marginBottom: 8 },
+  errorMessage: { fontSize: 13, color: '#6b7280', textAlign: 'center', lineHeight: 19 },
+  retryButton: { backgroundColor: '#0B192C', borderRadius: 10, paddingHorizontal: 24, paddingVertical: 11, marginTop: 16 },
+  retryText: { color: '#fff', fontWeight: '800' },
   title: {
     fontSize: 18,
     fontWeight: 'bold',
