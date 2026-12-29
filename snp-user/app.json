@@ -2,7 +2,7 @@
   "expo": {
     "name": "MAKE CALL SNP-CUSTOMER",
     "slug": "snp-user",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -26,6 +26,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.snp.cabs",
+      "versionCode": 2,
       "config": {
         "googleMaps": {
           "apiKey": "AIzaSyAfUP27GUuOL0cBm_ROdjE2n6EyVKesIu8"

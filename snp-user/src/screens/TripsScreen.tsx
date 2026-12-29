@@ -364,17 +364,11 @@ const TripsScreen = () => {
                 <View style={styles.ratingHeader}>
                   <Text style={styles.ratingTitle}>Your Rating:</Text>
                   <View style={styles.ratingStars}>
-                    {[1, 2, 3, 4, 5].map(star => (
-                      <Text
-                        key={star}
-                        style={{
-                          fontSize: 18,
-                          color: star <= existingRating ? '#FBBF24' : '#D1D5DB',
-                        }}
-                      >
-                        ★
-                      </Text>
-                    ))}
+                    <Text style={[styles.starText, { color: existingRating >= 1 ? '#FBBF24' : '#D1D5DB' }]}>★</Text>
+                    <Text style={[styles.starText, { color: existingRating >= 2 ? '#FBBF24' : '#D1D5DB' }]}>★</Text>
+                    <Text style={[styles.starText, { color: existingRating >= 3 ? '#FBBF24' : '#D1D5DB' }]}>★</Text>
+                    <Text style={[styles.starText, { color: existingRating >= 4 ? '#FBBF24' : '#D1D5DB' }]}>★</Text>
+                    <Text style={[styles.starText, { color: existingRating >= 5 ? '#FBBF24' : '#D1D5DB' }]}>★</Text>
                   </View>
                 </View>
 
@@ -388,21 +382,21 @@ const TripsScreen = () => {
               <>
                 <Text style={styles.ratingTitle}>Rate your driver:</Text>
                 <View style={styles.starRow}>
-                  {[1, 2, 3, 4, 5].map(star => (
-                    <TouchableOpacity
-                      key={star}
-                      onPress={() => handleRating(item.id, star)}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 32,
-                          color: (ratingData[item.id]?.rating || 0) >= star ? '#FBBF24' : '#D1D5DB',
-                        }}
-                      >
-                        ★
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
+                  <TouchableOpacity onPress={() => handleRating(item.id, 1)}>
+                    <Text style={{ fontSize: 32, color: (ratingData[item.id]?.rating || 0) >= 1 ? '#FBBF24' : '#D1D5DB' }}>★</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => handleRating(item.id, 2)}>
+                    <Text style={{ fontSize: 32, color: (ratingData[item.id]?.rating || 0) >= 2 ? '#FBBF24' : '#D1D5DB' }}>★</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => handleRating(item.id, 3)}>
+                    <Text style={{ fontSize: 32, color: (ratingData[item.id]?.rating || 0) >= 3 ? '#FBBF24' : '#D1D5DB' }}>★</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => handleRating(item.id, 4)}>
+                    <Text style={{ fontSize: 32, color: (ratingData[item.id]?.rating || 0) >= 4 ? '#FBBF24' : '#D1D5DB' }}>★</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => handleRating(item.id, 5)}>
+                    <Text style={{ fontSize: 32, color: (ratingData[item.id]?.rating || 0) >= 5 ? '#FBBF24' : '#D1D5DB' }}>★</Text>
+                  </TouchableOpacity>
                 </View>
 
                 {ratingData[item.id]?.rating > 0 && (
@@ -890,6 +884,9 @@ const styles = StyleSheet.create({
   ratingStars: {
     flexDirection: 'row',
     marginLeft: 6,
+  },
+  starText: {
+    fontSize: 18,
   },
   starRow: {
     flexDirection: 'row',
