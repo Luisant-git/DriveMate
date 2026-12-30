@@ -98,8 +98,8 @@ const AdminTopBanner: React.FC = () => {
     <div className="p-4 md:p-6 space-y-6">
       <style>{`
         @keyframes adminBannerMarquee {
-          0% { transform: translateX(0%); }
-          100% { transform: translateX(-50%); }
+          0% { transform: translateX(-50%); }
+          100% { transform: translateX(0%); }
         }
         .admin-banner-track {
           display: inline-flex;
@@ -120,21 +120,21 @@ const AdminTopBanner: React.FC = () => {
         <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
           Live Top Bar Preview
         </div>
-        <div className="bg-[#0B192C] text-white rounded-xl px-4 py-2 overflow-hidden">
+        <div className="bg-gradient-to-r from-sky-600 via-cyan-600 to-sky-600 text-white rounded-xl px-4 py-2 overflow-hidden border border-sky-500/30">
           {isActive && activePreviewItems.length > 0 ? (
             <div className="overflow-hidden w-full">
               <div className="admin-banner-track text-xs font-bold tracking-wide">
                 {[...activePreviewItems, ...activePreviewItems].map((msg, i) => (
                   <span key={i} className="inline-flex items-center mx-6">
                     {msg}
-                    <span className="ml-6 text-amber-400">✦</span>
+                    <span className="ml-6 text-cyan-200">✦</span>
                   </span>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="text-center text-xs text-gray-300">
-              Hidden on Landing Page (add an offer &amp; enable toggle to show)
+            <div className="text-center text-xs font-semibold text-white/85">
+              Hidden on Website (add an offer &amp; enable toggle to show)
             </div>
           )}
         </div>

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User } from '../types';
+import { API_BASE_URL } from '../api/config.js';
 
 interface PublicHeaderProps {
     activePage?: 'home' | 'taxi' | 'about' | 'support' | 'download' | 'hire' | 'partner' | 'auth';
@@ -19,6 +20,23 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
 }) => {
     const navigate = useNavigate();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [offerMessages, setOfferMessages] = useState<string[]>([]);
+    const [offersActive, setOffersActive] = useState(false);
+
+    useEffect(() => {
+        fetch(`${API_BASE_URL}/api/top-banner`, { cache: 'no-store' })
+            .then((res) => res.json())
+            .then((data) => {
+                if (data?.success && data.banner) {
+                    const msgs = Array.isArray(data.banner.messages)
+                        ? data.banner.messages.map((m: string) => String(m || '').trim()).filter(Boolean)
+                        : [];
+                    setOfferMessages(msgs);
+                    setOffersActive(Boolean(data.banner.isActive) && msgs.length > 0);
+                }
+            })
+            .catch(() => {});
+    }, []);
 
     const userInitial = (currentUser?.name?.trim()?.[0] || 'U').toUpperCase();
     const goToPortal = onPortalClick || (() => navigate('/portal'));
@@ -43,6 +61,34 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
 
     return (
         <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md text-[#0B192C] w-full border-b border-gray-200 shadow-xs">
+            {/* Separate Top Bar Offers Strip (above Admin Login / Toll Free bar) */}
+            {offersActive && offerMessages.length > 0 && (
+                <div className="bg-gradient-to-r from-sky-600 via-cyan-600 to-sky-600 border-b border-sky-500/40 text-white py-1.5 overflow-hidden">
+                    <style>{`
+                        @keyframes publicOfferMarquee {
+                            0% { transform: translateX(-50%); }
+                            100% { transform: translateX(0%); }
+                        }
+                        .public-offer-track {
+                            display: inline-flex;
+                            white-space: nowrap;
+                            animation: publicOfferMarquee 22s linear infinite;
+                        }
+                        .public-offer-track:hover {
+                            animation-play-state: paused;
+                        }
+                    `}</style>
+                    <div className="public-offer-track text-xs sm:text-sm font-bold tracking-wide text-white">
+                        {[...offerMessages, ...offerMessages].map((msg, idx) => (
+                            <span key={idx} className="inline-flex items-center mx-6">
+                                {msg}
+                                <span className="ml-6 text-cyan-200">✦</span>
+                            </span>
+                        ))}
+                    </div>
+                </div>
+            )}
+
             {/* Dark Blue Top Helpline Bar */}
             <div className="bg-[#0B192C] border-b border-[#163A5F] text-white">
                 <div className="px-2.5 sm:px-6 md:px-12 py-1 sm:py-1.5 flex flex-col gap-1 md:grid md:grid-cols-3 md:items-center text-[10px] sm:text-[11px]">
