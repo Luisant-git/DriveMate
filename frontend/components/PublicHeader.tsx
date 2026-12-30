@@ -66,7 +66,7 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                 const repeatCount = Math.max(4, Math.ceil(10 / offerMessages.length));
                 const halfTrack = Array.from({ length: repeatCount }, () => offerMessages).flat();
                 return (
-                    <div className="bg-gradient-to-r from-[#13315C] via-[#1E4D7B] to-[#13315C] border-b border-sky-400/30 text-white py-1.5 overflow-hidden">
+                    <div className="bg-amber-400 border-b border-amber-500/40 text-[#0B192C] py-1.5 overflow-hidden">
                         <style>{`
                             @keyframes publicOfferMarquee {
                                 0% { transform: translateX(-50%); }
@@ -78,17 +78,17 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                                 white-space: nowrap;
                                 min-width: max-content;
                                 font-family: system-ui, -apple-system, "Segoe UI", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
-                                animation: publicOfferMarquee 65s linear infinite;
+                                animation: publicOfferMarquee 95s linear infinite;
                             }
                             .public-offer-track:hover {
                                 animation-play-state: paused;
                             }
                         `}</style>
-                        <div className="public-offer-track text-xs sm:text-sm font-semibold tracking-normal text-white">
+                        <div className="public-offer-track text-xs sm:text-sm font-semibold tracking-normal text-[#0B192C]">
                             {[...halfTrack, ...halfTrack].map((msg, idx) => (
                                 <span key={idx} className="inline-flex items-center mx-6">
                                     {msg}
-                                    <span className="ml-6 text-amber-300">✦</span>
+                                    <span className="ml-6 text-[#0B192C]/50">✦</span>
                                 </span>
                             ))}
                         </div>

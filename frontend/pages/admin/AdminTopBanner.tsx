@@ -25,7 +25,7 @@ const AdminTopBanner: React.FC = () => {
           setIsActive(Boolean(data.banner.isActive));
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false));
   }, []);
 
@@ -120,7 +120,7 @@ const AdminTopBanner: React.FC = () => {
         <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
           Live Top Bar Preview
         </div>
-        <div className="bg-gradient-to-r from-[#13315C] via-[#1E4D7B] to-[#13315C] text-white rounded-xl px-4 py-2 overflow-hidden border border-sky-400/30">
+        <div className="bg-amber-400 text-[#0B192C] rounded-xl px-4 py-2 overflow-hidden border border-amber-500/40">
           {isActive && activePreviewItems.length > 0 ? (() => {
             const repeatCount = Math.max(4, Math.ceil(10 / activePreviewItems.length));
             const halfTrack = Array.from({ length: repeatCount }, () => activePreviewItems).flat();
@@ -130,21 +130,21 @@ const AdminTopBanner: React.FC = () => {
                   className="admin-banner-track text-xs font-semibold tracking-normal"
                   style={{
                     minWidth: 'max-content',
-                    animationDuration: '65s',
+                    animationDuration: '95s',
                     fontFamily: 'system-ui, -apple-system, "Segoe UI", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif',
                   }}
                 >
                   {[...halfTrack, ...halfTrack].map((msg, i) => (
                     <span key={i} className="inline-flex items-center mx-6">
                       {msg}
-                      <span className="ml-6 text-amber-300">✦</span>
+                      <span className="ml-6 text-[#0B192C]/50">✦</span>
                     </span>
                   ))}
                 </div>
               </div>
             );
           })() : (
-            <div className="text-center text-xs font-semibold text-white/85">
+            <div className="text-center text-xs font-semibold text-[#0B192C]/75">
               Hidden on Website (add an offer &amp; enable toggle to show)
             </div>
           )}
