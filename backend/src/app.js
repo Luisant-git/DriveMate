@@ -32,6 +32,7 @@ import bookingRoutingRoutes from "./routes/bookingRouting.routes.js";
 import jobRequirementRoutes from "./routes/jobRequirement.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
 import platformChargeRoutes from "./routes/platformCharge.routes.js";
+import topBannerRoutes from "./routes/topBanner.routes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -129,5 +130,6 @@ app.use("/api/booking-routing", bookingRoutingRoutes);
 app.use("/api/job-requirements", jobRequirementRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/platform-charges", platformChargeRoutes);
+app.use("/api/top-banner", topBannerRoutes);
 
 export default app;

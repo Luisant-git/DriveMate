@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PublicHeader from '../components/PublicHeader';
+import { API_BASE_URL } from '../api/config.js';
 import { User } from '../types';
 
 const HERO_SLIDES = [
@@ -144,6 +145,23 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
     const [feedbackIndex, setFeedbackIndex] = useState(0);
     const [feedbackPaused, setFeedbackPaused] = useState(false);
     const feedbackCarouselRef = useRef<HTMLDivElement | null>(null);
+    const [offerMessages, setOfferMessages] = useState<string[]>([]);
+    const [offersActive, setOffersActive] = useState(false);
+
+    useEffect(() => {
+        fetch(`${API_BASE_URL}/api/top-banner`, { cache: 'no-store' })
+            .then((res) => res.json())
+            .then((data) => {
+                if (data?.success && data.banner) {
+                    const msgs = Array.isArray(data.banner.messages)
+                        ? data.banner.messages.map((m: string) => String(m || '').trim()).filter(Boolean)
+                        : [];
+                    setOfferMessages(msgs);
+                    setOffersActive(Boolean(data.banner.isActive) && msgs.length > 0);
+                }
+            })
+            .catch(() => {});
+    }, []);
 
     const scrollToFeedbackCard = (index: number) => {
         const container = feedbackCarouselRef.current;
@@ -347,6 +365,34 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
 
             {/* Main Content */}
             <main className="flex-grow">
+                {/* Separate Top Bar Offers Section */}
+                {offersActive && offerMessages.length > 0 && (
+                    <div className="bg-gradient-to-r from-[#0B192C] via-[#13294B] to-[#0B192C] border-b border-amber-400/25 text-white py-2 overflow-hidden">
+                        <style>{`
+                            @keyframes landingOfferMarquee {
+                                0% { transform: translateX(0%); }
+                                100% { transform: translateX(-50%); }
+                            }
+                            .landing-offer-track {
+                                display: inline-flex;
+                                white-space: nowrap;
+                                animation: landingOfferMarquee 22s linear infinite;
+                            }
+                            .landing-offer-track:hover {
+                                animation-play-state: paused;
+                            }
+                        `}</style>
+                        <div className="landing-offer-track text-xs sm:text-sm font-bold tracking-wide text-amber-300">
+                            {[...offerMessages, ...offerMessages].map((msg, idx) => (
+                                <span key={idx} className="inline-flex items-center mx-6">
+                                    {msg}
+                                    <span className="ml-6 text-white/60">✦</span>
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
                 {/* Hero Section (Seamless Full-Width Dark Studio Carousel) */}
                 <section className="relative bg-[#0B121B] text-white overflow-hidden flex flex-col md:min-h-[480px] lg:min-h-[520px] md:flex-row md:items-center">
                     {/* Desktop Full-Width Unified Studio Background Slider Track */}

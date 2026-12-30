@@ -17,6 +17,7 @@ import AdminDeletedAccounts from './AdminDeletedAccounts';
 import AdminJobRequirements from './AdminJobRequirements';
 import PaymentLogs from './PaymentLogs';
 import AdminPlatformCharges from './AdminPlatformCharges';
+import AdminTopBanner from './AdminTopBanner';
 import { createSubscriptionPlan, deleteSubscriptionPlan, getSubscriptionPlans, updateSubscriptionPlan, getSubscriptionCategories } from '@/api/subscription.js';
 import { FaClipboardList, FaCheckCircle, FaCar, FaUsers, FaBullseye, FaBox, FaFileAlt, FaMoneyBillWave, FaMapMarkerAlt, FaCreditCard, FaChartBar, FaChartArea, FaTrashAlt } from 'react-icons/fa';
 import { BiAnalyse, BiError } from 'react-icons/bi';
@@ -60,7 +61,7 @@ interface AdminPortalProps {
 
 const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
   const [activeTab, setActiveTab] = useState<
-    'DRIVERS' | 'CUSTOMERS' | 'LEADS' | 'LEAD_PACKAGES' | 'LEAD_SUBSCRIPTIONS' | 'PACKAGES' | 'PAYMENTS' | 'BOOKINGS' | 'APPROVALS' | 'SUBSCRIPTIONS' | 'PRICING' | 'SERVICE_AREAS' | 'REPORTS' | 'ROUTING_CONFIG' | 'OVERDUE_REPORT' | 'DELETED_ACCOUNTS' | 'JOBS' | 'PAYMENT_LOGS' | 'PLATFORM_CHARGES'
+    'DRIVERS' | 'CUSTOMERS' | 'LEADS' | 'LEAD_PACKAGES' | 'LEAD_SUBSCRIPTIONS' | 'PACKAGES' | 'PAYMENTS' | 'BOOKINGS' | 'APPROVALS' | 'SUBSCRIPTIONS' | 'PRICING' | 'SERVICE_AREAS' | 'REPORTS' | 'ROUTING_CONFIG' | 'OVERDUE_REPORT' | 'DELETED_ACCOUNTS' | 'JOBS' | 'PAYMENT_LOGS' | 'PLATFORM_CHARGES' | 'TOP_BANNER'
   >('BOOKINGS');
   const [currentPage, setCurrentPage] = useState(1);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -791,6 +792,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
     { id: 'SUBSCRIPTIONS', label: 'Driver Subscriptions', icon: FaFileAlt },
     { id: 'PRICING', label: 'Pricing', icon: FaMoneyBillWave },
     { id: 'PLATFORM_CHARGES', label: 'Platform Charges', icon: FaMoneyBillWave },
+    { id: 'TOP_BANNER', label: 'Top Bar Offers', icon: FaBullseye },
     { id: 'SERVICE_AREAS', label: 'Service Areas', icon: FaMapMarkerAlt },
     { id: 'PAYMENTS', label: 'Payments', icon: FaCreditCard },
     { id: 'PAYMENT_LOGS', label: 'Payment Logs', icon: FaCreditCard },
@@ -1043,6 +1045,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
               {activeTab === 'JOBS' && <AdminJobRequirements />}
               {activeTab === 'PAYMENT_LOGS' && <PaymentLogs />}
               {activeTab === 'PLATFORM_CHARGES' && <AdminPlatformCharges />}
+              {activeTab === 'TOP_BANNER' && <AdminTopBanner />}
 
               {activeTab === 'PAYMENTS' && (
                 <>
