@@ -99,6 +99,42 @@ const WHY_BOOK_WITH_US = [
     },
 ];
 
+const VISION_MISSION_TARGET = [
+    {
+        title: 'Our Vision',
+        description:
+            'To be Karnataka’s most trusted doorstep driver, travel, and manpower partner—making every personal journey, corporate commute, and staffing need effortless and safe.',
+        icon: (
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+            </svg>
+        ),
+    },
+    {
+        title: 'Our Mission',
+        description:
+            'Deliver background-verified acting drivers, uniformed valet teams, and reliable manpower solutions on demand, backed by 24/7 dispatch coordination and transparent pricing.',
+        icon: (
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+        ),
+    },
+    {
+        title: 'Our Target',
+        description:
+            'Serve families, daily commuters, and corporate teams across Bengaluru and outstation routes with zero-hassle mobility while empowering 10,000+ trained driver partners.',
+        icon: (
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <circle cx="12" cy="12" r="6" />
+                <circle cx="12" cy="12" r="2" />
+            </svg>
+        ),
+    },
+];
+
 const AboutPage: React.FC<AboutPageProps> = ({ currentUser = null, onGetStarted, onDriverPartner }) => {
     const navigate = useNavigate();
     const goHome = () => navigate('/');
@@ -171,6 +207,37 @@ const AboutPage: React.FC<AboutPageProps> = ({ currentUser = null, onGetStarted,
                                     <span className="font-semibold min-[360px]:text-right text-[#0B192C] min-w-0 break-words">Channasandra · Pattegarhpalya</span>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </section>
+
+                {/* Our Vision, Mission & Target */}
+                <section className="bg-slate-50/70 px-4 sm:px-6 md:px-12 py-8 sm:py-10 md:py-12 border-b border-gray-100">
+                    <div className="max-w-6xl mx-auto">
+                        <div className="mb-6 sm:mb-8 text-center md:text-left">
+                            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-sky-700">Our Direction</span>
+                            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0B192C] mt-1">
+                                Vision, Mission &amp; Target
+                            </h2>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+                            {VISION_MISSION_TARGET.map((item) => (
+                                <div
+                                    key={item.title}
+                                    className="bg-white p-5 sm:p-6 rounded-2xl border border-gray-200/90 shadow-2xs hover:shadow-md transition-all flex flex-col"
+                                >
+                                    <div className="w-11 h-11 bg-[#0B192C] text-cyan-300 rounded-xl flex items-center justify-center mb-4">
+                                        {item.icon}
+                                    </div>
+                                    <h3 className="text-lg font-bold text-[#0B192C] mb-2">
+                                        {item.title}
+                                    </h3>
+                                    <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
+                                        {item.description}
+                                    </p>
+                                </div>
+                            ))}
                         </div>
                     </div>
                 </section>
