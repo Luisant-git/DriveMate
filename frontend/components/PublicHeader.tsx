@@ -62,32 +62,39 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
     return (
         <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md text-[#0B192C] w-full border-b border-gray-200 shadow-xs">
             {/* Separate Top Bar Offers Strip (above Admin Login / Toll Free bar) */}
-            {offersActive && offerMessages.length > 0 && (
-                <div className="bg-gradient-to-r from-sky-600 via-cyan-600 to-sky-600 border-b border-sky-500/40 text-white py-1.5 overflow-hidden">
-                    <style>{`
-                        @keyframes publicOfferMarquee {
-                            0% { transform: translateX(-50%); }
-                            100% { transform: translateX(0%); }
-                        }
-                        .public-offer-track {
-                            display: inline-flex;
-                            white-space: nowrap;
-                            animation: publicOfferMarquee 22s linear infinite;
-                        }
-                        .public-offer-track:hover {
-                            animation-play-state: paused;
-                        }
-                    `}</style>
-                    <div className="public-offer-track text-xs sm:text-sm font-bold tracking-wide text-white">
-                        {[...offerMessages, ...offerMessages].map((msg, idx) => (
-                            <span key={idx} className="inline-flex items-center mx-6">
-                                {msg}
-                                <span className="ml-6 text-cyan-200">✦</span>
-                            </span>
-                        ))}
+            {offersActive && offerMessages.length > 0 && (() => {
+                const repeatCount = Math.max(4, Math.ceil(10 / offerMessages.length));
+                const halfTrack = Array.from({ length: repeatCount }, () => offerMessages).flat();
+                return (
+                    <div className="bg-gradient-to-r from-[#13315C] via-[#1E4D7B] to-[#13315C] border-b border-sky-400/30 text-white py-1.5 overflow-hidden">
+                        <style>{`
+                            @keyframes publicOfferMarquee {
+                                0% { transform: translateX(-50%); }
+                                100% { transform: translateX(0%); }
+                            }
+                            .public-offer-track {
+                                display: inline-flex;
+                                align-items: center;
+                                white-space: nowrap;
+                                min-width: max-content;
+                                font-family: system-ui, -apple-system, "Segoe UI", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+                                animation: publicOfferMarquee 65s linear infinite;
+                            }
+                            .public-offer-track:hover {
+                                animation-play-state: paused;
+                            }
+                        `}</style>
+                        <div className="public-offer-track text-xs sm:text-sm font-semibold tracking-normal text-white">
+                            {[...halfTrack, ...halfTrack].map((msg, idx) => (
+                                <span key={idx} className="inline-flex items-center mx-6">
+                                    {msg}
+                                    <span className="ml-6 text-amber-300">✦</span>
+                                </span>
+                            ))}
+                        </div>
                     </div>
-                </div>
-            )}
+                );
+            })()}
 
             {/* Dark Blue Top Helpline Bar */}
             <div className="bg-[#0B192C] border-b border-[#163A5F] text-white">
