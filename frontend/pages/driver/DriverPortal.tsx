@@ -23,6 +23,9 @@ import ImageCropperModal from '../../components/common/ImageCropperModal';
 import UberLanguageSelector from '../../components/common/UberLanguageSelector';
 import PackageBillModal from '../../components/driver/PackageBillModal';
 import TripReceiptModal from '../../components/driver/TripReceiptModal';
+import PlatformChargeReceiptModal, {
+  DriverPlatformChargeRecord,
+} from '../../components/common/PlatformChargeReceiptModal';
 import { openRazorpayCheckout } from '../../utils/razorpay';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -119,6 +122,9 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
   const [startOtp, setStartOtp] = useState('');
   const [isStartOtpSent, setIsStartOtpSent] = useState(false);
   const [isSendingStartOtp, setIsSendingStartOtp] = useState(false);
+  const [platformCharge, setPlatformCharge] = useState<DriverPlatformChargeRecord | null>(null);
+  const [showPlatformChargeReceipt, setShowPlatformChargeReceipt] = useState(false);
+  const [isPayingPlatformCharge, setIsPayingPlatformCharge] = useState(false);
   const [confirmConfig, setConfirmConfig] = useState<{
     isOpen: boolean;
     title: string;
@@ -237,10 +243,28 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
     });
   }, [initialDriver]);
 
+  const fetchMyPlatformCharge = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/platform-charges/my`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('auth-token')}`,
+        },
+        credentials: 'include',
+      });
+      const data = await res.json();
+      if (res.ok && data?.success) {
+        setPlatformCharge(data.charge || null);
+      }
+    } catch {
+      // Ignore fetch error
+    }
+  };
+
   // Pay Later is granted by the admin, so re-read it from the profile on mount
   // and whenever the driver prop changes instead of relying on a stale login.
   useEffect(() => {
     let active = true;
+    fetchMyPlatformCharge();
     (async () => {
       try {
         const res = await fetch(`${API_BASE_URL}/api/auth/profile`, {
@@ -1213,6 +1237,111 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
                     </div>
                     <button onClick={() => setIsEditingProfile(true)} className="flex-shrink-0 text-xs sm:text-sm font-bold text-accent hover:underline py-1">Edit Profile</button>
                   </div>
+
+                  {/* Platform Charge Status in Profile */}
+                  {platformCharge && (
+                    <div className="mb-5 sm:mb-6 bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+                            Platform Charge
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              platformCharge.paymentStatus === 'PAID'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : platformCharge.paymentStatus === 'PARTIAL'
+                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                : 'bg-red-50 text-red-700 border border-red-200'
+                            }`}
+                          >
+                            {platformCharge.paymentStatus}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm">
+                          <span>
+                            Fee: <strong className="text-gray-900">₹{Number(platformCharge.totalAmount || 0).toLocaleString('en-IN')}</strong>
+                          </span>
+                          {Number(platformCharge.paidAmount || 0) > 0 && (
+                            <span>
+                              Paid: <strong className="text-emerald-700">₹{Number(platformCharge.paidAmount || 0).toLocaleString('en-IN')}</strong>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {Number(platformCharge.paidAmount || 0) > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setShowPlatformChargeReceipt(true)}
+                            className="px-3.5 py-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-[#0B192C] transition cursor-pointer"
+                          >
+                            View Receipt
+                          </button>
+                        )}
+                        {Number(platformCharge.remainingAmount || 0) > 0 && (
+                          <button
+                            type="button"
+                            disabled={isPayingPlatformCharge}
+                            onClick={async () => {
+                              const dueAmt = Number(platformCharge.remainingAmount || 0);
+                              if (dueAmt <= 0) return;
+                              setIsPayingPlatformCharge(true);
+                              await openRazorpayCheckout({
+                                amount: dueAmt,
+                                purpose: 'DRIVER_PLATFORM_CHARGE',
+                                description: 'Remaining Platform Charge Payment',
+                                prefill: {
+                                  name: driver?.name,
+                                  contact: driver?.phone,
+                                },
+                                onSuccess: async ({ orderId, paymentId }) => {
+                                  try {
+                                    const token = localStorage.getItem('auth-token');
+                                    const res = await fetch(`${API_BASE_URL}/api/platform-charges/pay`, {
+                                      method: 'POST',
+                                      headers: {
+                                        'Content-Type': 'application/json',
+                                        ...(token && { Authorization: `Bearer ${token}` }),
+                                      },
+                                      credentials: 'include',
+                                      body: JSON.stringify({
+                                        paidAmount: dueAmt,
+                                        orderId,
+                                        paymentId,
+                                        paymentMode: Number(platformCharge.paidAmount || 0) > 0 ? 'PARTIAL' : 'FULL',
+                                      }),
+                                    });
+                                    const data = await res.json();
+                                    if (!res.ok || !data.success) {
+                                      throw new Error(data.error || 'Failed to record payment');
+                                    }
+                                    setPlatformCharge(data.charge);
+                                    setShowPlatformChargeReceipt(true);
+                                  } catch (err: any) {
+                                    alert(err.message || 'Payment recording failed');
+                                  } finally {
+                                    setIsPayingPlatformCharge(false);
+                                  }
+                                },
+                                onDismiss: () => setIsPayingPlatformCharge(false),
+                                onError: (msg) => {
+                                  setIsPayingPlatformCharge(false);
+                                  alert(msg);
+                                },
+                              });
+                            }}
+                            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-xs cursor-pointer disabled:opacity-60"
+                          >
+                            {isPayingPlatformCharge
+                              ? 'Processing...'
+                              : `Pay ₹${Number(platformCharge.remainingAmount || 0).toLocaleString('en-IN')} via Razorpay`}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Uber-style Stats */}
                   <div className="mb-5 sm:mb-6 grid grid-cols-2 gap-2 sm:gap-4">
@@ -2794,6 +2923,20 @@ const DriverPortal: React.FC<DriverPortalProps> = ({ driver: initialDriver }) =>
         driverName={driver?.name}
         driverPhone={driver?.phone}
         onClose={() => setCompletedTripReceipt(null)}
+      />
+
+      <PlatformChargeReceiptModal
+        isOpen={showPlatformChargeReceipt}
+        onClose={() => setShowPlatformChargeReceipt(false)}
+        charge={
+          platformCharge
+            ? {
+                ...platformCharge,
+                driverName: platformCharge.driverName || driver?.name,
+                driverPhone: platformCharge.driverPhone || driver?.phone,
+              }
+            : null
+        }
       />
 
       <ConfirmModal {...confirmConfig} onCancel={closeConfirm} />

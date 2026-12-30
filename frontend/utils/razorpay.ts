@@ -22,7 +22,7 @@ const loadRazorpayScript = (): Promise<boolean> => {
 
 export interface RazorpayCheckoutOptions {
   amount: number;
-  purpose: 'DRIVER_PACKAGE' | 'DRIVER_PACKAGE_REMAINING' | 'CUSTOMER_BOOKING';
+  purpose: 'DRIVER_PACKAGE' | 'DRIVER_PACKAGE_REMAINING' | 'DRIVER_PLATFORM_CHARGE' | 'CUSTOMER_BOOKING';
   referenceId?: string;
   description: string;
   prefill?: {

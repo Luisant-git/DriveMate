@@ -3,6 +3,9 @@ import DocumentViewerModal from './DocumentViewerModal';
 import { API_BASE_URL } from '../../api/config.js';
 import apiClient from '../../api/axiosConfig.js';
 import { uploadFile } from '../../api/upload.js';
+import PlatformChargeReceiptModal, {
+  DriverPlatformChargeRecord,
+} from '../common/PlatformChargeReceiptModal';
 
 export interface DriverDocumentItem {
   label: string;
@@ -84,6 +87,34 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
   const [voiceUploadError, setVoiceUploadError] = useState('');
   const [showVoicePreview, setShowVoicePreview] = useState(false);
   const [verifySubmitting, setVerifySubmitting] = useState(false);
+  const [platformCharge, setPlatformCharge] = useState<DriverPlatformChargeRecord | null>(null);
+  const [platformChargeLoading, setPlatformChargeLoading] = useState(false);
+  const [showPlatformReceipt, setShowPlatformReceipt] = useState(false);
+
+  useEffect(() => {
+    if (!driver?.id || isLead) {
+      setPlatformCharge(null);
+      return;
+    }
+    let active = true;
+    setPlatformChargeLoading(true);
+    apiClient
+      .get(`/platform-charges/admin/driver/${driver.id}`)
+      .then((res) => {
+        if (active && res.data?.success) {
+          setPlatformCharge(res.data.charge || null);
+        }
+      })
+      .catch(() => {
+        if (active) setPlatformCharge(null);
+      })
+      .finally(() => {
+        if (active) setPlatformChargeLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [driver?.id, isLead]);
 
   const handleVoiceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -389,7 +420,8 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
           <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
             {/* Upper Grid: Personal Information + Contact & Vehicle */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-
+              {/* Left Column: Personal Information + Platform Charge */}
+              <div className="space-y-5">
               {/* Paper Container 1: Personal Information */}
               <div className="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-sm hover:shadow-md transition-shadow space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-gray-100">
@@ -536,6 +568,73 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
                     </p>
                   </div>
                 </div>
+              </div>
+
+                {/* Platform Charge Card (Left Column) */}
+                {!isLead && (platformChargeLoading || platformCharge) && (
+                  <div className="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-sm hover:shadow-md transition-shadow space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-[#0B192C] text-white flex items-center justify-center shadow-xs text-xs font-black">
+                          ₹
+                        </div>
+                        <h3 className="text-sm font-black text-gray-900 uppercase tracking-wider">
+                          Platform Charge
+                        </h3>
+                      </div>
+                      {platformCharge && (
+                        <span
+                          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                            platformCharge.paymentStatus === 'PAID'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : platformCharge.paymentStatus === 'PARTIAL'
+                              ? 'bg-amber-50 text-amber-700 border-amber-200'
+                              : 'bg-red-50 text-red-700 border-red-200'
+                          }`}
+                        >
+                          {platformCharge.paymentStatus}
+                        </span>
+                      )}
+                    </div>
+
+                    {platformChargeLoading ? (
+                      <div className="text-xs text-gray-400 py-2">Loading platform charge...</div>
+                    ) : platformCharge ? (
+                      <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200/80 space-y-3">
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div className="bg-white p-2 rounded-lg border border-gray-200/70">
+                            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider block">
+                              Platform Fee
+                            </span>
+                            <span className="text-xs font-black text-gray-900">
+                              ₹{Number(platformCharge.totalAmount || 0).toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                          <div className="bg-white p-2 rounded-lg border border-gray-200/70">
+                            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider block">
+                              Paid
+                            </span>
+                            <span className="text-xs font-black text-emerald-700">
+                              ₹{Number(platformCharge.paidAmount || 0).toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                        </div>
+
+                        {Number(platformCharge.paidAmount || 0) > 0 && (
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setShowPlatformReceipt(true)}
+                              className="px-3.5 py-1.5 bg-[#0B192C] hover:bg-[#1E3E62] text-white text-xs font-bold rounded-lg transition cursor-pointer"
+                            >
+                              View Receipt
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
+                )}
               </div>
 
               {/* Paper Container 2: Contact, Vehicle & Package Info */}
@@ -1137,6 +1236,19 @@ export const UberDriverDetailsModal: React.FC<UberDriverDetailsModalProps> = ({
           </div>
         </div>
       )}
+      <PlatformChargeReceiptModal
+        isOpen={showPlatformReceipt}
+        onClose={() => setShowPlatformReceipt(false)}
+        charge={
+          platformCharge
+            ? {
+                ...platformCharge,
+                driverName: platformCharge.driverName || driver?.name,
+                driverPhone: platformCharge.driverPhone || driver?.phone,
+              }
+            : null
+        }
+      />
     </>
   );
 };

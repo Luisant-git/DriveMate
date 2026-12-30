@@ -37,6 +37,11 @@ export default function Driver() {
   const [loading, setLoading] = useState(true);
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [verifyFilter, setVerifyFilter] = useState('ALL');
+  const [platformFeeFilter, setPlatformFeeFilter] = useState<'ALL' | 'PAID' | 'UNPAID'>('ALL');
+  const [platformChargeConfig, setPlatformChargeConfig] = useState<{ amount: number; isActive: boolean } | null>(null);
+  const [addPlatformPayMethod, setAddPlatformPayMethod] = useState<'PENDING' | 'CASH' | 'UPI'>('PENDING');
+  const [addPlatformTxnId, setAddPlatformTxnId] = useState('');
+  const [addPlatformNotes, setAddPlatformNotes] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Verification modal state
@@ -115,10 +120,26 @@ export default function Driver() {
   const fetchDrivers = async () => {
     try {
       setLoading(true);
-      const res = await apiClient.get('/admin/drivers');
+      const [res, chargesRes] = await Promise.all([
+        apiClient.get('/admin/drivers'),
+        apiClient.get('/platform-charges/admin/list').catch(() => ({ data: { charges: [] } })),
+      ]);
+      const chargeMap = new Map<string, string>();
+      const chargeRows = Array.isArray(chargesRes?.data?.charges) ? chargesRes.data.charges : [];
+      chargeRows.forEach((c: any) => {
+        if (c.driverId) chargeMap.set(c.driverId, c.paymentStatus || 'PENDING');
+      });
+      if (chargesRes?.data?.config) {
+        setPlatformChargeConfig({
+          amount: Number(chargesRes.data.config.amount || 0),
+          isActive: Boolean(chargesRes.data.config.isActive),
+        });
+      }
+
       const data = (res.data || []).map(driver => ({
         ...driver,
         activeSubscription: driver.subscriptions?.find(sub => sub.status === 'ACTIVE'),
+        platformChargeStatus: chargeMap.get(driver.id) || 'PENDING',
       }));
       setDrivers(data);
     } catch (error) {
@@ -171,8 +192,32 @@ export default function Driver() {
       
       const response = await apiClient.post('/driver/auth/register', payload);
       if (response.data) {
+        const createdDriverId = response.data?.driver?.id || response.data?.id;
+        if (
+          createdDriverId &&
+          platformChargeConfig?.isActive &&
+          Number(platformChargeConfig?.amount || 0) > 0
+        ) {
+          try {
+            await apiClient.post('/platform-charges/admin/record', {
+              driverId: createdDriverId,
+              paymentMethod: addPlatformPayMethod,
+              transactionId: addPlatformPayMethod === 'UPI' ? addPlatformTxnId.trim() : '',
+              notes: addPlatformPayMethod !== 'PENDING' ? addPlatformNotes.trim() : '',
+            });
+          } catch (chargeErr: any) {
+            console.error('Platform charge record failed:', chargeErr);
+            alert(
+              chargeErr?.response?.data?.error ||
+                'Driver created, but recording platform charge failed. Please restart the backend server.'
+            );
+          }
+        }
         setShowAddDriverModal(false);
         setIsSameAddress(false);
+        setAddPlatformPayMethod('PENDING');
+        setAddPlatformTxnId('');
+        setAddPlatformNotes('');
         setAddDriverForm({ 
           name: '', phone: '', email: '', password: '', licenseNo: '', licenseExpiryDate: '', aadharNo: '', currentAddress: '', permanentAddress: '', alternateMobile1: '', alternateMobile2: '', alternateMobile3: '', alternateMobile4: '', upiId: '', policeVerificationExpiryDate: '', policeVerificationNo: '', photo: null, dlPhoto: null, panPhoto: null, aadharPhoto: null, policeVerificationPhoto: null
         });
@@ -501,7 +546,14 @@ export default function Driver() {
         (d.driverNo && d.driverNo.toString().includes(q));
     }
 
-    return matchesStatus && matchesSearch;
+    let matchesPlatformFee = true;
+    if (platformFeeFilter === 'PAID') {
+      matchesPlatformFee = d.platformChargeStatus === 'PAID';
+    } else if (platformFeeFilter === 'UNPAID') {
+      matchesPlatformFee = d.platformChargeStatus !== 'PAID';
+    }
+
+    return matchesStatus && matchesSearch && matchesPlatformFee;
   });
 
   const filterCounts = {
@@ -601,16 +653,28 @@ export default function Driver() {
         ))}
         </div>
         
-        <div className="w-full sm:w-64">
-          <div className="relative">
-            <svg className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-            <input 
-              type="text" 
-              placeholder="Search by name, phone or ID..." 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0B192C] transition shadow-sm"
-            />
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <select
+            value={platformFeeFilter}
+            onChange={(e) => setPlatformFeeFilter(e.target.value as 'ALL' | 'PAID' | 'UNPAID')}
+            className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-bold text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#0B192C] shadow-sm cursor-pointer"
+          >
+            <option value="ALL">Platform Fee: All</option>
+            <option value="PAID">Platform Fee: Paid</option>
+            <option value="UNPAID">Platform Fee: Unpaid</option>
+          </select>
+
+          <div className="w-full sm:w-64">
+            <div className="relative">
+              <svg className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+              <input 
+                type="text" 
+                placeholder="Search by name, phone or ID..." 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0B192C] transition shadow-sm"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -883,6 +947,57 @@ export default function Driver() {
                       />
                     </div>
                   </div>
+
+                  {platformChargeConfig?.isActive && Number(platformChargeConfig?.amount || 0) > 0 && (
+                    <div className="mt-4 pt-4 border-t border-gray-100 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-gray-700 uppercase">
+                          Platform Charge
+                        </span>
+                        <span className="text-sm font-black text-[#0B192C]">
+                          ₹{Number(platformChargeConfig.amount).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        {[
+                          { key: 'PENDING', label: 'Skip (Pay Later)' },
+                          { key: 'CASH', label: 'Cash (Paid)' },
+                          { key: 'UPI', label: 'UPI (Paid)' },
+                        ].map((opt) => (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => setAddPlatformPayMethod(opt.key as 'PENDING' | 'CASH' | 'UPI')}
+                            className={`py-2 px-2.5 rounded-lg border text-xs font-bold transition cursor-pointer ${
+                              addPlatformPayMethod === opt.key
+                                ? 'bg-[#0B192C] text-white border-[#0B192C]'
+                                : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                      {addPlatformPayMethod === 'UPI' && (
+                        <input
+                          type="text"
+                          value={addPlatformTxnId}
+                          onChange={(e) => setAddPlatformTxnId(e.target.value)}
+                          placeholder="UPI Transaction / Reference ID (optional)"
+                          className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-[#0B192C] outline-none"
+                        />
+                      )}
+                      {addPlatformPayMethod !== 'PENDING' && (
+                        <input
+                          type="text"
+                          value={addPlatformNotes}
+                          onChange={(e) => setAddPlatformNotes(e.target.value)}
+                          placeholder="Transaction Notes (optional)"
+                          className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-[#0B192C] outline-none"
+                        />
+                      )}
+                    </div>
+                  )}
                 </div>
               </form>
             </div>

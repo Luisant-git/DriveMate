@@ -1,7 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { API_BASE_URL } from '../../api/config.js';
 import { driverRegister } from '../../api/auth';
 import { useNavigate } from 'react-router-dom';
+import { openRazorpayCheckout } from '../../utils/razorpay';
+import PlatformChargeReceiptModal, {
+  DriverPlatformChargeRecord,
+} from '../common/PlatformChargeReceiptModal';
 
 const DriverRegister: React.FC = () => {
   const navigate = useNavigate();
@@ -37,6 +41,29 @@ const DriverRegister: React.FC = () => {
     policeVerificationNo: ''
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [platformChargeConfig, setPlatformChargeConfig] = useState<{
+    amount: number;
+    description: string;
+    isActive: boolean;
+  } | null>(null);
+  const [isPayingPlatformCharge, setIsPayingPlatformCharge] = useState(false);
+  const [paidChargeRecord, setPaidChargeRecord] = useState<DriverPlatformChargeRecord | null>(null);
+  const [showReceiptModal, setShowReceiptModal] = useState(false);
+
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/api/platform-charges/config`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && data.config) {
+          setPlatformChargeConfig({
+            amount: Number(data.config.amount || 0),
+            description: data.config.description || '',
+            isActive: Boolean(data.config.isActive),
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const isValidPhone = (phone: string) => /^\d{10}$/.test(phone);
   const isValidAadhar = (aadhar: string) => /^\d{12}$/.test(aadhar);
@@ -144,9 +171,25 @@ const DriverRegister: React.FC = () => {
       if (response.token) {
         setIsPrimaryVerified(true);
         if (registerData.alternateMobile1) setIsAltVerified(true);
-        
-        alert('Registration and Verification successful! Please login with your credentials.');
-        navigate('/driver/login');
+
+        const configuredFee =
+          platformChargeConfig?.isActive && Number(platformChargeConfig?.amount || 0) > 0
+            ? Number(platformChargeConfig.amount)
+            : 0;
+
+        if (configuredFee > 0) {
+          localStorage.setItem('auth-token', response.token);
+          fetch(`${API_BASE_URL}/api/platform-charges/pending`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${response.token}` },
+            credentials: 'include',
+          }).catch(() => {});
+          alert('Registration and Verification successful! Please complete the platform charge payment.');
+          setStep(5);
+        } else {
+          alert('Registration and Verification successful! Please login with your credentials.');
+          navigate('/driver/login');
+        }
       } else {
         alert(response.error || response.message || 'Registration failed');
       }
@@ -238,22 +281,160 @@ const DriverRegister: React.FC = () => {
   return (
     <form onSubmit={handleRegister} className="animate-fade-in flex-grow flex flex-col w-full max-w-lg mx-auto">
       <div className="flex justify-between items-center mb-4 px-1">
-        <button type="button" onClick={() => step === 1 ? navigate('/driver/login') : prevStep()} className="text-gray-400 hover:text-[#0B192C] flex items-center gap-1 text-sm font-bold transition">
-          ← {step === 1 ? 'Back to Login' : 'Back'}
-        </button>
+        {step < 5 ? (
+          <button type="button" onClick={() => step === 1 ? navigate('/driver/login') : prevStep()} className="text-gray-400 hover:text-[#0B192C] flex items-center gap-1 text-sm font-bold transition">
+            ← {step === 1 ? 'Back to Login' : 'Back'}
+          </button>
+        ) : (
+          <span className="text-xs font-bold text-emerald-700">Account Registered</span>
+        )}
         <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-3 py-1 rounded-full border border-gray-200">
-          Step {step} of {step === 4 ? 4 : 3}
+          Step {step} of {step >= 4 ? step : 3}
         </span>
       </div>
       
       <h2 className="text-xl font-bold mb-1 text-black px-1">
-        {step === 1 ? 'Personal Details' : step === 2 ? 'Identification & Contact' : step === 3 ? 'Document Uploads' : 'OTP Verification'}
+        {step === 1
+          ? 'Personal Details'
+          : step === 2
+          ? 'Identification & Contact'
+          : step === 3
+          ? 'Document Uploads'
+          : step === 4
+          ? 'OTP Verification'
+          : 'Platform Charges Payment'}
       </h2>
       <p className="text-xs text-gray-500 mb-2 px-1">
-        {step === 1 ? 'Enter your basic profile information to get started.' : step === 2 ? 'Provide your driving credentials and alternate contacts.' : step === 3 ? 'Upload clear photos of your required documents to complete.' : 'Please verify your phone numbers to activate your account.'}
+        {step === 1
+          ? 'Enter your basic profile information to get started.'
+          : step === 2
+          ? 'Provide your driving credentials and alternate contacts.'
+          : step === 3
+          ? 'Upload clear photos of your required documents to complete.'
+          : step === 4
+          ? 'Please verify your phone numbers to activate your account.'
+          : platformChargeConfig?.description || 'Pay the platform registration charge via Razorpay.'}
       </p>
       
       <div className="space-y-4 flex-grow overflow-y-auto px-1 pb-4">
+        {step === 5 && platformChargeConfig && (
+          <div className="space-y-4 animate-fade-in py-2">
+            {!paidChargeRecord ? (
+              <>
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center justify-between">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase text-gray-500">Total Platform Charge</div>
+                    <div className="text-2xl font-black text-[#0B192C] mt-0.5">
+                      ₹{Number(platformChargeConfig.amount).toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                    Razorpay
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isPayingPlatformCharge}
+                  onClick={async () => {
+                    const payAmt = Number(platformChargeConfig.amount);
+                    if (!Number.isFinite(payAmt) || payAmt <= 0) return;
+                    setIsPayingPlatformCharge(true);
+                    await openRazorpayCheckout({
+                      amount: payAmt,
+                      purpose: 'DRIVER_PLATFORM_CHARGE',
+                      description: 'Platform Registration Charge (FULL)',
+                      prefill: {
+                        name: registerData.name,
+                        contact: registerData.phone,
+                      },
+                      onSuccess: async ({ orderId, paymentId }) => {
+                        try {
+                          const token = localStorage.getItem('auth-token');
+                          const res = await fetch(`${API_BASE_URL}/api/platform-charges/pay`, {
+                            method: 'POST',
+                            headers: {
+                              'Content-Type': 'application/json',
+                              ...(token && { Authorization: `Bearer ${token}` }),
+                            },
+                            credentials: 'include',
+                            body: JSON.stringify({
+                              paidAmount: payAmt,
+                              orderId,
+                              paymentId,
+                              paymentMode: 'FULL',
+                            }),
+                          });
+                          const data = await res.json();
+                          if (!res.ok || !data.success) {
+                            throw new Error(data.error || 'Failed to record platform charge payment');
+                          }
+                          setPaidChargeRecord(data.charge);
+                        } catch (err: any) {
+                          alert(err.message || 'Payment recorded error');
+                        } finally {
+                          setIsPayingPlatformCharge(false);
+                        }
+                      },
+                      onDismiss: () => setIsPayingPlatformCharge(false),
+                      onError: (msg) => {
+                        setIsPayingPlatformCharge(false);
+                        alert(msg);
+                      },
+                    });
+                  }}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold text-sm transition shadow-sm shadow-blue-200 cursor-pointer disabled:opacity-60"
+                >
+                  {isPayingPlatformCharge
+                    ? 'Processing Razorpay...'
+                    : `Pay ₹${Number(platformChargeConfig.amount).toLocaleString('en-IN')} via Razorpay`}
+                </button>
+              </>
+            ) : (
+              <div className="space-y-4">
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-2 text-xs">
+                  <div className="font-extrabold text-emerald-800 text-sm">
+                    Payment Successful!
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Receipt No:</span>
+                    <span className="font-bold text-gray-900">{paidChargeRecord.receiptNo}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Paid Amount:</span>
+                    <span className="font-bold text-emerald-700">
+                      ₹{Number(paidChargeRecord.paidAmount).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Payment ID:</span>
+                    <span className="font-mono text-gray-800">{paidChargeRecord.razorpayPaymentId}</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowReceiptModal(true)}
+                    className="py-2.5 px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-[#0B192C] cursor-pointer"
+                  >
+                    View / Download Receipt
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      localStorage.removeItem('auth-token');
+                      navigate('/driver/login');
+                    }}
+                    className="py-2.5 px-3 rounded-xl bg-[#0B192C] hover:bg-[#142942] text-white text-xs font-bold cursor-pointer"
+                  >
+                    Continue to Login
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         {step === 4 && (
           <div className="space-y-4 animate-fade-in py-4">
             <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 mb-2">
@@ -711,6 +892,11 @@ const DriverRegister: React.FC = () => {
           </button>
         )}
       </div>
+      <PlatformChargeReceiptModal
+        isOpen={showReceiptModal}
+        onClose={() => setShowReceiptModal(false)}
+        charge={paidChargeRecord}
+      />
     </form>
   );
 };
