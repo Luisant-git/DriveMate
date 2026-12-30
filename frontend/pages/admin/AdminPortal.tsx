@@ -19,7 +19,7 @@ import PaymentLogs from './PaymentLogs';
 import AdminPlatformCharges from './AdminPlatformCharges';
 import AdminTopBanner from './AdminTopBanner';
 import { createSubscriptionPlan, deleteSubscriptionPlan, getSubscriptionPlans, updateSubscriptionPlan, getSubscriptionCategories } from '@/api/subscription.js';
-import { FaClipboardList, FaCheckCircle, FaCar, FaUsers, FaBullseye, FaBox, FaFileAlt, FaMoneyBillWave, FaMapMarkerAlt, FaCreditCard, FaChartBar, FaChartArea, FaTrashAlt } from 'react-icons/fa';
+import { FaClipboardList, FaCheckCircle, FaCar, FaUsers, FaBullseye, FaBox, FaFileAlt, FaMoneyBillWave, FaMapMarkerAlt, FaCreditCard, FaChartBar, FaChartArea, FaTrashAlt, FaEdit, FaArrowUp, FaArrowDown } from 'react-icons/fa';
 import { BiAnalyse, BiError } from 'react-icons/bi';
 import ConfirmModal from '../../components/common/ConfirmModal';
 
