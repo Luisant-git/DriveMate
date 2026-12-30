@@ -94,6 +94,9 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
 
   const resolvePlanCategory = (plan: Partial<SubscriptionPlan> | any): string => {
     const currentCat = (plan?.category || '').trim();
+    if (currentCat.toLowerCase() === 'uncategorized') {
+      return 'Uncategorized';
+    }
     if (currentCat && !['general', 'all'].includes(currentCat.toLowerCase())) {
       return currentCat;
     }
@@ -152,56 +155,301 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
   const [showCategoryMaster, setShowCategoryMaster] = useState(false);
   const [newCategoryInput, setNewCategoryInput] = useState('');
   const [categoryMasterError, setCategoryMasterError] = useState('');
+  const [categoryMasterSuccess, setCategoryMasterSuccess] = useState('');
+  const [editingCategory, setEditingCategory] = useState<string | null>(null);
+  const [editingCategoryInput, setEditingCategoryInput] = useState('');
+  const [isCategoryMutating, setIsCategoryMutating] = useState(false);
+  const [categoryOrderDrafts, setCategoryOrderDrafts] = useState<Record<string, string>>({});
+  const [isOrderDirty, setIsOrderDirty] = useState(false);
 
-  // Combined unique list of categories from defaults + custom + existing packages
+  // Combined unique list of categories ordered by server/saved Category Master order
   const allCategories = useMemo(() => {
     const pkgCats = packages.map((p) => resolvePlanCategory(p)).filter(Boolean) as string[];
-    return Array.from(new Set([...DEFAULT_PACKAGE_CATEGORIES, ...customCategories, ...pkgCats]))
-      .filter((c) => !['general', 'all'].includes(c.toLowerCase()));
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const raw of [...DEFAULT_PACKAGE_CATEGORIES, ...customCategories, ...pkgCats]) {
+      const clean = (raw || '').trim();
+      const lower = clean.toLowerCase();
+      if (!clean || ['general', 'all', 'uncategorized'].includes(lower) || seen.has(lower)) continue;
+      seen.add(lower);
+      result.push(clean);
+    }
+    return result;
   }, [packages, customCategories]);
 
-  const handleAddCategory = (name: string) => {
+  useEffect(() => {
+    if (!isOrderDirty) {
+      const next: Record<string, string> = {};
+      allCategories.forEach((cat, idx) => {
+        next[cat] = String(idx + 1);
+      });
+      setCategoryOrderDrafts(next);
+    }
+  }, [allCategories, isOrderDirty]);
+
+  const hasUncategorizedPackages = useMemo(
+    () => packages.some((p) => resolvePlanCategory(p).toLowerCase() === 'uncategorized'),
+    [packages],
+  );
+
+  const persistCustomCategories = (cats: string[]) => {
+    setCustomCategories(cats);
+    try {
+      localStorage.setItem('admin_subscription_categories', JSON.stringify(cats));
+    } catch (err) {
+      console.error('Failed to save categories to localStorage:', err);
+    }
+  };
+
+  const persistCategoryOrder = async (orderedNames: string[]) => {
+    setIsCategoryMutating(true);
+    setCategoryMasterError('');
+    setCategoryMasterSuccess('');
+    try {
+      const res = await reorderSubscriptionCategories(orderedNames);
+      if (!res.success) {
+        setCategoryMasterError(res.message || 'Failed to save category order');
+        return;
+      }
+      const savedOrder: string[] = Array.isArray(res.data?.categories)
+        ? res.data.categories
+        : orderedNames;
+      persistCustomCategories(savedOrder);
+      const nextDrafts: Record<string, string> = {};
+      savedOrder.forEach((cat, idx) => {
+        nextDrafts[cat] = String(idx + 1);
+      });
+      setCategoryOrderDrafts(nextDrafts);
+      setIsOrderDirty(false);
+      setCategoryMasterSuccess('Category order saved! Applied to Admin & Driver portals.');
+      await fetchPackages();
+    } catch (err) {
+      console.error('Failed to reorder categories:', err);
+      setCategoryMasterError('Failed to save category order');
+    } finally {
+      setIsCategoryMutating(false);
+    }
+  };
+
+  const handleMoveCategory = async (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= allCategories.length) return;
+    const reordered = [...allCategories];
+    [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
+    await persistCategoryOrder(reordered);
+  };
+
+  const handleOrderDraftChange = (cat: string, value: string) => {
+    setCategoryOrderDrafts((prev) => ({ ...prev, [cat]: value }));
+    setIsOrderDirty(true);
+    if (categoryMasterSuccess) setCategoryMasterSuccess('');
+    if (categoryMasterError) setCategoryMasterError('');
+  };
+
+  const handleSaveCategoryOrder = async () => {
+    const sorted = allCategories
+      .map((cat, idx) => {
+        const raw = categoryOrderDrafts[cat];
+        const parsed = raw !== undefined && raw.trim() !== '' ? Number(raw) : idx + 1;
+        return {
+          cat,
+          order: Number.isFinite(parsed) && parsed > 0 ? parsed : idx + 1,
+          idx,
+        };
+      })
+      .sort((a, b) => (a.order !== b.order ? a.order - b.order : a.idx - b.idx))
+      .map((item) => item.cat);
+
+    await persistCategoryOrder(sorted);
+  };
+
+  const handleResetCategoryOrderDrafts = () => {
+    const reset: Record<string, string> = {};
+    allCategories.forEach((cat, idx) => {
+      reset[cat] = String(idx + 1);
+    });
+    setCategoryOrderDrafts(reset);
+    setIsOrderDirty(false);
+    setCategoryMasterError('');
+  };
+
+  const handleAddCategory = async (name: string) => {
     const trimmed = name.trim();
     if (!trimmed) {
       setCategoryMasterError('Category name cannot be empty');
+      return;
+    }
+    if (['all', 'general', 'uncategorized'].includes(trimmed.toLowerCase())) {
+      setCategoryMasterError(`"${trimmed}" is a reserved category name`);
       return;
     }
     if (allCategories.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
       setCategoryMasterError(`Category "${trimmed}" already exists`);
       return;
     }
-    const updated = Array.from(new Set([...customCategories, trimmed]));
-    setCustomCategories(updated);
-    try {
-      localStorage.setItem('admin_subscription_categories', JSON.stringify(updated));
-    } catch (err) {
-      console.error('Failed to save categories to localStorage:', err);
-    }
-    setPackageForm((prev) => ({
-      ...prev,
-      category: trimmed,
-    }));
-    setNewCategoryInput('');
+
+    setIsCategoryMutating(true);
     setCategoryMasterError('');
+    setCategoryMasterSuccess('');
+    try {
+      const res = await createSubscriptionCategory(trimmed, allCategories.length + 1);
+      if (!res.success) {
+        setCategoryMasterError(res.message || 'Failed to add category');
+        return;
+      }
+      const updated = Array.from(new Set([...allCategories, trimmed]));
+      persistCustomCategories(updated);
+      setPackageForm((prev) => ({
+        ...prev,
+        category: trimmed,
+      }));
+      setNewCategoryInput('');
+      setCategoryMasterSuccess(`Category "${trimmed}" added.`);
+      await fetchPackages();
+    } catch (err) {
+      console.error('Failed to add category:', err);
+      setCategoryMasterError('Failed to add category');
+    } finally {
+      setIsCategoryMutating(false);
+    }
+  };
+
+  const handleRenameCategory = async (oldName: string, newName: string) => {
+    const trimmedNew = newName.trim();
+    if (!trimmedNew) {
+      setCategoryMasterError('Category name cannot be empty');
+      return;
+    }
+    if (['all', 'general', 'uncategorized'].includes(trimmedNew.toLowerCase())) {
+      setCategoryMasterError(`"${trimmedNew}" is a reserved category name`);
+      return;
+    }
+    if (trimmedNew === oldName) {
+      setEditingCategory(null);
+      setEditingCategoryInput('');
+      setCategoryMasterError('');
+      return;
+    }
+    const duplicateOther = allCategories.some(
+      (c) => c.toLowerCase() !== oldName.toLowerCase() && c.toLowerCase() === trimmedNew.toLowerCase(),
+    );
+    if (duplicateOther) {
+      setCategoryMasterError(`Category "${trimmedNew}" already exists`);
+      return;
+    }
+
+    setIsCategoryMutating(true);
+    setCategoryMasterError('');
+    try {
+      const res = await renameSubscriptionCategory(oldName, trimmedNew);
+      if (!res.success) {
+        setCategoryMasterError(res.message || 'Failed to rename category');
+        return;
+      }
+
+      const updatedCustom = customCategories.some((c) => c.toLowerCase() === oldName.toLowerCase())
+        ? customCategories.map((c) => (c.toLowerCase() === oldName.toLowerCase() ? trimmedNew : c))
+        : [...customCategories, trimmedNew];
+      persistCustomCategories(Array.from(new Set(updatedCustom)));
+
+      setPackages((prev) =>
+        prev.map((p) =>
+          resolvePlanCategory(p).toLowerCase() === oldName.toLowerCase()
+            ? { ...p, category: trimmedNew }
+            : p,
+        ),
+      );
+
+      if (packageCategoryFilter.toLowerCase() === oldName.toLowerCase()) {
+        setPackageCategoryFilter(trimmedNew);
+      }
+      if (packageForm.category.toLowerCase() === oldName.toLowerCase()) {
+        setPackageForm((prev) => ({ ...prev, category: trimmedNew }));
+      }
+      setEditingCategory(null);
+      setEditingCategoryInput('');
+      await fetchPackages();
+    } catch (err) {
+      console.error('Failed to rename category:', err);
+      setCategoryMasterError('Failed to rename category');
+    } finally {
+      setIsCategoryMutating(false);
+    }
+  };
+
+  const executeDeleteCategory = async (catToDelete: string) => {
+    setIsCategoryMutating(true);
+    setCategoryMasterError('');
+    try {
+      const res = await deleteSubscriptionCategory(catToDelete, 'Uncategorized');
+      if (!res.success) {
+        setCategoryMasterError(res.message || 'Failed to delete category');
+        return;
+      }
+
+      const updatedCustom = customCategories.filter(
+        (c) => c.toLowerCase() !== catToDelete.toLowerCase(),
+      );
+      persistCustomCategories(updatedCustom);
+
+      setPackages((prev) =>
+        prev.map((p) =>
+          resolvePlanCategory(p).toLowerCase() === catToDelete.toLowerCase()
+            ? { ...p, category: 'Uncategorized' }
+            : p,
+        ),
+      );
+
+      if (packageCategoryFilter.toLowerCase() === catToDelete.toLowerCase()) {
+        setPackageCategoryFilter('All');
+      }
+      if (packageForm.category.toLowerCase() === catToDelete.toLowerCase()) {
+        const nextRemaining = allCategories.filter(
+          (c) => c.toLowerCase() !== catToDelete.toLowerCase(),
+        );
+        setPackageForm((prev) => ({ ...prev, category: nextRemaining[0] || '' }));
+      }
+      if (editingCategory?.toLowerCase() === catToDelete.toLowerCase()) {
+        setEditingCategory(null);
+        setEditingCategoryInput('');
+      }
+      await fetchPackages();
+    } catch (err) {
+      console.error('Failed to delete category:', err);
+      setCategoryMasterError('Failed to delete category');
+    } finally {
+      setIsCategoryMutating(false);
+    }
   };
 
   const handleDeleteCategory = (catToDelete: string) => {
-    const inUseCount = packages.filter((p) => (p.category || 'Silver') === catToDelete).length;
-    if (inUseCount > 0) {
-      if (!window.confirm(`Category "${catToDelete}" is currently assigned to ${inUseCount} package(s). Removing it from the master list will keep existing packages but remove it from the dropdown. Continue?`)) {
-        return;
-      }
-    }
-    const updated = customCategories.filter((c) => c !== catToDelete);
-    setCustomCategories(updated);
-    try {
-      localStorage.setItem('admin_subscription_categories', JSON.stringify(updated));
-    } catch (err) {
-      console.error('Failed to save categories to localStorage:', err);
-    }
-    if (packageForm.category === catToDelete) {
-      setPackageForm((prev) => ({ ...prev, category: updated[0] || '' }));
-    }
+    const inUseCount = packages.filter(
+      (p) => resolvePlanCategory(p).toLowerCase() === catToDelete.toLowerCase(),
+    ).length;
+
+    setConfirmConfig({
+      isOpen: true,
+      title: 'Delete Category',
+      type: 'danger',
+      confirmText: 'Delete Category',
+      message: (
+        <div>
+          <p>
+            Are you sure you want to delete category{' '}
+            <strong className="text-gray-900">{catToDelete}</strong>?
+          </p>
+          {inUseCount > 0 && (
+            <p className="text-xs text-gray-500 mt-1.5">
+              {inUseCount} assigned package(s) will be moved to &ldquo;Uncategorized&rdquo;.
+            </p>
+          )}
+        </div>
+      ),
+      onConfirm: async () => {
+        closeConfirm();
+        await executeDeleteCategory(catToDelete);
+      },
+    });
   };
 
   // Modal and form state for Add/Edit package
@@ -276,10 +524,19 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
 
       if (catsRes && catsRes.success && Array.isArray(catsRes.data)) {
         setCustomCategories((prev) => {
-          const merged = Array.from(new Set([...prev, ...(catsRes.data as string[])]));
+          const serverCats = catsRes.data as string[];
+          const seen = new Set<string>();
+          const merged: string[] = [];
+          for (const raw of [...serverCats, ...prev]) {
+            const clean = (raw || '').trim();
+            const lower = clean.toLowerCase();
+            if (!clean || ['general', 'all', 'uncategorized'].includes(lower) || seen.has(lower)) continue;
+            seen.add(lower);
+            merged.push(clean);
+          }
           try {
             localStorage.setItem('admin_subscription_categories', JSON.stringify(merged));
-          } catch {}
+          } catch { }
           return merged;
         });
       }
@@ -473,6 +730,52 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
     }
   };
 
+  const openDeletePackageConfirm = (pkg: SubscriptionPlan) => {
+    const catName = resolvePlanCategory(pkg);
+    setConfirmConfig({
+      isOpen: true,
+      title: 'Delete Package',
+      type: 'danger',
+      confirmText: 'Delete Package',
+      message: (
+        <div>
+          <p>
+            Are you sure you want to delete{' '}
+            <strong className="text-gray-900">
+              {catName} ₹{pkg.price} ({pkg.name})
+            </strong>
+            ?
+          </p>
+          <p className="text-xs text-gray-500 mt-1.5">
+            This action cannot be undone.
+          </p>
+        </div>
+      ),
+      onConfirm: async () => {
+        closeConfirm();
+        try {
+          const res = await deleteSubscriptionPlan(pkg.id);
+          if (!res.success) {
+            setConfirmConfig({
+              isOpen: true,
+              title: 'Cannot Delete Package',
+              type: 'info',
+              confirmText: 'OK',
+              message: res.message || res.error || 'Failed to delete package',
+              onConfirm: () => closeConfirm(),
+            });
+            return;
+          }
+          setPackages((prev) => prev.filter((p) => p.id !== pkg.id));
+          await fetchPackages();
+        } catch (error) {
+          console.error('Error deleting package:', error);
+          alert('Something went wrong. Please try again.');
+        }
+      },
+    });
+  };
+
   const menuItems = [
     { id: 'BOOKINGS', label: 'Bookings', icon: FaClipboardList },
     { id: 'ROUTING_CONFIG', label: 'Routing Config', icon: FaClipboardList },
@@ -635,7 +938,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                   )}
 
                   <div className="flex flex-wrap gap-2 mb-6">
-                    {['All', ...allCategories].map((cat) => (
+                    {['All', ...allCategories, ...(hasUncategorizedPackages ? ['Uncategorized'] : [])].map((cat) => (
                       <button
                         key={cat}
                         onClick={() => setPackageCategoryFilter(cat)}
@@ -649,10 +952,10 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                     ))}
                   </div>
 
-                  {allCategories.map((category) => {
+                  {[...allCategories, ...(hasUncategorizedPackages ? ['Uncategorized'] : [])].map((category) => {
                     if (packageCategoryFilter !== 'All' && category !== packageCategoryFilter) return null;
                     const categoryPackages = packages
-                      .filter((pkg) => (pkg.category || resolvePlanCategory(pkg)) === category)
+                      .filter((pkg) => resolvePlanCategory(pkg).toLowerCase() === category.toLowerCase())
                       .sort((a, b) => a.price - b.price);
 
                     if (categoryPackages.length === 0) return null;
@@ -666,48 +969,56 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                           {categoryPackages.map((pkg) => {
                             const catName = pkg.category || resolvePlanCategory(pkg);
                             return (
-                            <div
-                              key={pkg.id}
-                              className="border border-gray-200 rounded-xl p-5 hover:shadow-md transition bg-white"
-                            >
-                              <div className="flex justify-between items-start mb-2">
-                                <div>
-                                  <h4 className="font-bold text-lg">{catName} ₹{pkg.price}</h4>
+                              <div
+                                key={pkg.id}
+                                className="border border-gray-200 rounded-xl p-5 hover:shadow-md transition bg-white"
+                              >
+                                <div className="flex justify-between items-start mb-2">
+                                  <div>
+                                    <h4 className="font-bold text-lg">{catName} ₹{pkg.price}</h4>
+                                  </div>
+                                  <span className="bg-gray-100 text-xs font-bold px-2 py-1 rounded">
+                                    {pkg.type === 'BOTH' ? 'LOCAL + OUTSTATION' : pkg.type || 'N/A'}
+                                  </span>
                                 </div>
-                                <span className="bg-gray-100 text-xs font-bold px-2 py-1 rounded">
-                                  {pkg.type === 'BOTH' ? 'LOCAL + OUTSTATION' : pkg.type || 'N/A'}
-                                </span>
-                              </div>
 
-                              <p className="text-sm font-semibold text-gray-700 mb-2">{pkg.name}</p>
-                              <p className="text-sm text-gray-500 mb-4">{pkg.description}</p>
-                              <div className="flex justify-between items-center border-t border-gray-100 pt-3">
-                                <p className="text-xs text-gray-500">
-                                  Duration: {pkg.duration === 36500 ? 'Unlimited' : `${pkg.duration} days`}
-                                  {pkg.maxDuties ? ` | Max Duty: ${pkg.maxDuties}` : ''}
-                                  {(pkg as any).minHours > 0 && (
-                                    <span> | Min: {(pkg as any).minHours}hr ₹{(pkg as any).extraPerHourRate}/hr</span>
-                                  )}
-                                </p>
-                                <div className="flex gap-2">
-                                  <button
-                                    className={`px-3 py-1 text-xs font-bold rounded cursor-pointer ${pkg.isActive
-                                      ? 'text-green-600 bg-green-50 hover:bg-green-100'
-                                      : 'text-red-600 bg-red-50 hover:bg-red-100'
-                                      }`}
-                                    onClick={() => handleTogglePackageStatus(pkg)}
-                                  >
-                                    {pkg.isActive ? 'Active' : 'Inactive'}
-                                  </button>
-                                  <button
-                                    className="px-3 py-1 text-xs font-bold text-black bg-gray-100 rounded hover:bg-gray-200"
-                                    onClick={() => openEditPackageModal(pkg)}
-                                  >
-                                    Edit
-                                  </button>
+                                <p className="text-sm font-semibold text-gray-700 mb-2">{pkg.name}</p>
+                                <p className="text-sm text-gray-500 mb-4">{pkg.description}</p>
+                                <div className="flex justify-between items-center border-t border-gray-100 pt-3">
+                                  <p className="text-xs text-gray-500">
+                                    Duration: {pkg.duration === 36500 ? 'Unlimited' : `${pkg.duration} days`}
+                                    {pkg.maxDuties ? ` | Max Duty: ${pkg.maxDuties}` : ''}
+                                    {(pkg as any).minHours > 0 && (
+                                      <span> | Min: {(pkg as any).minHours}hr ₹{(pkg as any).extraPerHourRate}/hr</span>
+                                    )}
+                                  </p>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                      className={`px-3 py-1 text-xs font-bold rounded cursor-pointer ${pkg.isActive
+                                        ? 'text-green-600 bg-green-50 hover:bg-green-100'
+                                        : 'text-red-600 bg-red-50 hover:bg-red-100'
+                                        }`}
+                                      onClick={() => handleTogglePackageStatus(pkg)}
+                                    >
+                                      {pkg.isActive ? 'Active' : 'Inactive'}
+                                    </button>
+                                    <button
+                                      className="px-3 py-1 text-xs font-bold text-black bg-gray-100 rounded hover:bg-gray-200 cursor-pointer"
+                                      onClick={() => openEditPackageModal(pkg)}
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      type="button"
+                                      title="Delete package"
+                                      className="px-2.5 py-1 text-xs font-bold text-red-600 bg-red-50 rounded hover:bg-red-100 transition cursor-pointer inline-flex items-center gap-1"
+                                      onClick={() => openDeletePackageConfirm(pkg)}
+                                    >
+                                      Delete
+                                    </button>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
                             );
                           })}
                         </div>
@@ -850,11 +1161,15 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                   }}
                   required
                 >
+                  <option value="" disabled>Select category</option>
                   {allCategories.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>
                   ))}
+                  {packageForm.category === 'Uncategorized' && (
+                    <option value="Uncategorized">Uncategorized</option>
+                  )}
                 </select>
               </div>
 
@@ -1045,13 +1360,13 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
       {/* CATEGORY MASTER MODAL */}
       {showCategoryMaster && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-scale-up">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden animate-scale-up">
             <div className="flex items-center justify-between px-6 py-4 bg-[#0B192C] text-white">
               <div className="flex items-center gap-2">
                 <span className="text-lg">🏷️</span>
                 <div>
                   <h3 className="text-base font-bold text-white">Subscription Category Master</h3>
-                  <p className="text-xs text-gray-300">Manage package categories for driver subscription plans</p>
+                  <p className="text-xs text-gray-300">Manage categories &amp; display order for Admin &amp; Driver portals</p>
                 </div>
               </div>
               <button
@@ -1059,7 +1374,11 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                 onClick={() => {
                   setShowCategoryMaster(false);
                   setCategoryMasterError('');
+                  setCategoryMasterSuccess('');
                   setNewCategoryInput('');
+                  setEditingCategory(null);
+                  setEditingCategoryInput('');
+                  handleResetCategoryOrderDrafts();
                 }}
                 className="text-gray-300 hover:text-white text-lg font-bold p-1 rounded hover:bg-white/10 transition"
               >
@@ -1080,6 +1399,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                     onChange={(e) => {
                       setNewCategoryInput(e.target.value);
                       if (categoryMasterError) setCategoryMasterError('');
+                      if (categoryMasterSuccess) setCategoryMasterSuccess('');
                     }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
@@ -1087,13 +1407,14 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                         handleAddCategory(newCategoryInput);
                       }
                     }}
-                    placeholder="e.g. Bronze, Executive, VIP, Night Owl..."
+                    placeholder="e.g. Silver, Silver Plus, Gold, Gold Plus..."
                     className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B192C] bg-white"
                   />
                   <button
                     type="button"
                     onClick={() => handleAddCategory(newCategoryInput)}
-                    className="bg-[#0B192C] hover:bg-[#142942] text-white px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap"
+                    disabled={isCategoryMutating}
+                    className="bg-[#0B192C] hover:bg-[#142942] text-white px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-60"
                   >
                     + Add
                   </button>
@@ -1101,16 +1422,45 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                 {categoryMasterError && (
                   <p className="text-xs text-red-500 font-medium mt-2">{categoryMasterError}</p>
                 )}
+                {categoryMasterSuccess && (
+                  <p className="text-xs text-emerald-600 font-medium mt-2">{categoryMasterSuccess}</p>
+                )}
               </div>
 
               {/* Existing Categories list */}
               <div>
-                <div className="flex justify-between items-center mb-2.5">
+                <div className="flex flex-wrap justify-between items-center gap-2 mb-2.5">
                   <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider">
                     All Categories ({allCategories.length})
                   </h4>
-                  <span className="text-[11px] text-gray-400">Click Select to apply to package</span>
+                  <span className="text-[11px] text-gray-400">Set order # or use ↑↓ arrows (applies to Admin &amp; Driver)</span>
                 </div>
+
+                {isOrderDirty && (
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                    <span className="text-xs font-semibold text-amber-800">
+                      Order numbers changed. Save to apply to Admin &amp; Driver portals.
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isCategoryMutating}
+                        onClick={handleResetCategoryOrderDrafts}
+                        className="px-2.5 py-1 text-xs font-bold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-md transition disabled:opacity-50"
+                      >
+                        Reset
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isCategoryMutating}
+                        onClick={handleSaveCategoryOrder}
+                        className="px-3 py-1 text-xs font-bold text-white bg-[#0B192C] hover:bg-[#142942] rounded-md transition disabled:opacity-50"
+                      >
+                        {isCategoryMutating ? 'Saving...' : 'Save Order'}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden bg-white">
                   {allCategories.length === 0 ? (
@@ -1118,89 +1468,206 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ onLogout }) => {
                       No categories yet. Add a category above to get started.
                     </div>
                   ) : (
-                    allCategories.map((cat) => {
-                    const isDefault = DEFAULT_PACKAGE_CATEGORIES.includes(cat);
-                    const isSelected = packageForm.category === cat;
-                    const pkgCount = packages.filter((p) => (p.category || 'Silver') === cat).length;
+                    allCategories.map((cat, index) => {
+                      const isDefault = DEFAULT_PACKAGE_CATEGORIES.includes(cat);
+                      const isSelected = packageForm.category === cat;
+                      const isEditing = editingCategory === cat;
+                      const pkgCount = packages.filter(
+                        (p) => resolvePlanCategory(p).toLowerCase() === cat.toLowerCase(),
+                      ).length;
 
-                    return (
-                      <div
-                        key={cat}
-                        className={`p-3.5 flex items-center justify-between gap-3 transition ${
-                          isSelected ? 'bg-blue-50/60' : 'hover:bg-gray-50'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                              isSelected ? 'bg-[#0B192C]' : 'bg-gray-300'
+                      return (
+                        <div
+                          key={cat}
+                          className={`p-3.5 flex items-center justify-between gap-3 transition ${isSelected ? 'bg-blue-50/60' : 'hover:bg-gray-50'
                             }`}
-                          />
-                          <div className="truncate">
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-sm text-gray-900 truncate">{cat}</span>
-                              {isDefault ? (
-                                <span className="bg-gray-100 text-gray-600 text-[10px] font-semibold px-1.5 py-0.5 rounded">
-                                  Default
-                                </span>
-                              ) : (
-                                <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold px-1.5 py-0.5 rounded">
-                                  Custom
-                                </span>
-                              )}
+                        >
+                          {isEditing ? (
+                            <div className="flex items-center gap-2 w-full">
+                              <input
+                                type="text"
+                                autoFocus
+                                value={editingCategoryInput}
+                                onChange={(e) => {
+                                  setEditingCategoryInput(e.target.value);
+                                  if (categoryMasterError) setCategoryMasterError('');
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleRenameCategory(cat, editingCategoryInput);
+                                  } else if (e.key === 'Escape') {
+                                    setEditingCategory(null);
+                                    setEditingCategoryInput('');
+                                    setCategoryMasterError('');
+                                  }
+                                }}
+                                disabled={isCategoryMutating}
+                                className="flex-1 min-w-0 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#0B192C] bg-white"
+                              />
+                              <button
+                                type="button"
+                                disabled={isCategoryMutating}
+                                onClick={() => handleRenameCategory(cat, editingCategoryInput)}
+                                className="px-3 py-1.5 bg-[#0B192C] hover:bg-[#142942] text-white text-xs font-bold rounded-md transition disabled:opacity-60"
+                              >
+                                {isCategoryMutating ? 'Saving...' : 'Save'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isCategoryMutating}
+                                onClick={() => {
+                                  setEditingCategory(null);
+                                  setEditingCategoryInput('');
+                                  setCategoryMasterError('');
+                                }}
+                                className="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-md transition"
+                              >
+                                Cancel
+                              </button>
                             </div>
-                            <span className="text-xs text-gray-500">
-                              {pkgCount} {pkgCount === 1 ? 'package' : 'packages'} assigned
-                            </span>
-                          </div>
-                        </div>
+                          ) : (
+                            <>
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="flex items-center gap-1 shrink-0" title="Display order">
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    value={categoryOrderDrafts[cat] ?? String(index + 1)}
+                                    onChange={(e) => handleOrderDraftChange(cat, e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        handleSaveCategoryOrder();
+                                      }
+                                    }}
+                                    disabled={isCategoryMutating}
+                                    aria-label={`Order for ${cat}`}
+                                    className="w-11 text-center border border-gray-300 rounded-md py-1 px-1 text-xs font-bold text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#0B192C] disabled:opacity-50"
+                                  />
+                                  <div className="flex flex-col gap-0.5">
+                                    <button
+                                      type="button"
+                                      title="Move up"
+                                      aria-label={`Move ${cat} up`}
+                                      disabled={isCategoryMutating || index === 0}
+                                      onClick={() => handleMoveCategory(index, -1)}
+                                      className="p-0.5 text-gray-400 hover:text-[#0B192C] hover:bg-gray-100 rounded disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-gray-400 transition"
+                                    >
+                                      <FaArrowUp className="w-2.5 h-2.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      title="Move down"
+                                      aria-label={`Move ${cat} down`}
+                                      disabled={isCategoryMutating || index === allCategories.length - 1}
+                                      onClick={() => handleMoveCategory(index, 1)}
+                                      className="p-0.5 text-gray-400 hover:text-[#0B192C] hover:bg-gray-100 rounded disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-gray-400 transition"
+                                    >
+                                      <FaArrowDown className="w-2.5 h-2.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                                <span
+                                  className={`w-2 h-2 rounded-full shrink-0 ${isSelected ? 'bg-[#0B192C]' : 'bg-gray-300'
+                                    }`}
+                                />
+                                <div className="truncate">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-bold text-sm text-gray-900 truncate">{cat}</span>
+                                    {isDefault ? (
+                                      <span className="bg-gray-100 text-gray-600 text-[10px] font-semibold px-1.5 py-0.5 rounded">
+                                        Default
+                                      </span>
+                                    ) : (
+                                      <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold px-1.5 py-0.5 rounded">
+                                        Custom
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="text-xs text-gray-500">
+                                    {pkgCount} {pkgCount === 1 ? 'package' : 'packages'} assigned
+                                  </span>
+                                </div>
+                              </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          {isPackageModalOpen && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPackageForm((prev) => ({
-                                  ...prev,
-                                  category: cat,
-                                }));
-                                setShowCategoryMaster(false);
-                              }}
-                              className={`px-3 py-1 text-xs font-bold rounded-md transition ${
-                                isSelected
-                                  ? 'bg-[#0B192C] text-white'
-                                  : 'bg-gray-100 hover:bg-gray-200 text-gray-800'
-                              }`}
-                            >
-                              {isSelected ? '✓ Selected' : 'Select'}
-                            </button>
-                          )}
-                          {!isDefault && (
-                            <button
-                              type="button"
-                              title="Delete category"
-                              onClick={() => handleDeleteCategory(cat)}
-                              className="p-1.5 text-gray-400 hover:text-red-600 rounded hover:bg-red-50 transition"
-                            >
-                              <FaTrashAlt className="w-3.5 h-3.5" />
-                            </button>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {isPackageModalOpen && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPackageForm((prev) => ({
+                                        ...prev,
+                                        category: cat,
+                                      }));
+                                      setShowCategoryMaster(false);
+                                    }}
+                                    className={`px-3 py-1 text-xs font-bold rounded-md transition ${isSelected
+                                        ? 'bg-[#0B192C] text-white'
+                                        : 'bg-gray-100 hover:bg-gray-200 text-gray-800'
+                                      }`}
+                                  >
+                                    {isSelected ? '✓ Selected' : 'Select'}
+                                  </button>
+                                )}
+                                {!isDefault && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      title="Edit category name"
+                                      disabled={isCategoryMutating}
+                                      onClick={() => {
+                                        setEditingCategory(cat);
+                                        setEditingCategoryInput(cat);
+                                        setCategoryMasterError('');
+                                      }}
+                                      className="p-1.5 text-gray-400 hover:text-[#0B192C] rounded hover:bg-gray-100 transition disabled:opacity-50"
+                                    >
+                                      <FaEdit className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      title="Delete category"
+                                      disabled={isCategoryMutating}
+                                      onClick={() => handleDeleteCategory(cat)}
+                                      className="p-1.5 text-gray-400 hover:text-red-600 rounded hover:bg-red-50 transition disabled:opacity-50"
+                                    >
+                                      <FaTrashAlt className="w-3.5 h-3.5" />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </>
                           )}
                         </div>
-                      </div>
-                    );
-                  })
+                      );
+                    })
                   )}
                 </div>
               </div>
             </div>
 
-            <div className="px-6 py-3.5 bg-gray-50 border-t border-gray-100 flex justify-end">
+            <div className="px-6 py-3.5 bg-gray-50 border-t border-gray-100 flex justify-end gap-2">
+              {isOrderDirty && (
+                <button
+                  type="button"
+                  disabled={isCategoryMutating}
+                  onClick={handleSaveCategoryOrder}
+                  className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition disabled:opacity-60"
+                >
+                  {isCategoryMutating ? 'Saving...' : 'Save Order'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   setShowCategoryMaster(false);
                   setCategoryMasterError('');
+                  setCategoryMasterSuccess('');
                   setNewCategoryInput('');
+                  setEditingCategory(null);
+                  setEditingCategoryInput('');
+                  handleResetCategoryOrderDrafts();
                 }}
                 className="px-5 py-2 text-xs font-bold text-white bg-[#0B192C] hover:bg-[#142942] rounded-lg transition"
               >

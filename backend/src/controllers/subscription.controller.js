@@ -59,6 +59,9 @@ const VALID_CATEGORIES = ['Silver', 'Silver Plus', 'Gold', 'Platinum', 'Diamond'
 
 export const resolvePlanCategory = (plan = {}) => {
   const currentCat = (plan.category || '').trim();
+  if (currentCat.toLowerCase() === 'uncategorized') {
+    return 'Uncategorized';
+  }
   if (currentCat && !['general', 'all'].includes(currentCat.toLowerCase())) {
     return currentCat;
   }
@@ -114,16 +117,357 @@ const pickNumber = (value, fallback) => {
   return Number.isFinite(parsed) ? parsed : fallback;
 };
 
+const RESERVED_CATEGORIES = ['general', 'all', 'uncategorized'];
+
+let categoryTableEnsured = false;
+const ensureCategoryTable = async () => {
+  if (categoryTableEnsured) return;
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS subscription_categories (
+      name TEXT PRIMARY KEY,
+      "sortOrder" INTEGER NOT NULL DEFAULT 0,
+      "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await prisma.$executeRawUnsafe(`
+    CREATE UNIQUE INDEX IF NOT EXISTS subscription_categories_name_lower_idx
+    ON subscription_categories (LOWER(name))
+  `).catch(() => {});
+  categoryTableEnsured = true;
+};
+
+const getCategoryFallbackOrder = (categoryName = '') => {
+  const lowerName = String(categoryName || '').trim().toLowerCase();
+  // "Silver Plus" sits above plain Silver but below Gold
+  if (lowerName.includes('silver plus')) return 1.5;
+  if (lowerName.includes('silver')) return 1;
+  if (lowerName.includes('gold plus')) return 2.5;
+  if (lowerName.includes('gold')) return 2;
+  if (lowerName.includes('platinum')) return 3;
+  if (lowerName.includes('diamond')) return 4;
+  return 99;
+};
+
+const getCategoryOrderMap = async () => {
+  try {
+    await ensureCategoryTable();
+    const rows = await prisma.$queryRawUnsafe(`
+      SELECT name, "sortOrder"
+      FROM subscription_categories
+      ORDER BY "sortOrder" ASC, "createdAt" ASC, name ASC
+    `);
+    const orderMap = new Map();
+    for (const row of rows || []) {
+      const cleanName = String(row.name || '').trim();
+      if (!cleanName) continue;
+      orderMap.set(cleanName.toLowerCase(), {
+        name: cleanName,
+        sortOrder: Number.isFinite(Number(row.sortOrder)) ? Number(row.sortOrder) : 0,
+      });
+    }
+    return { rows: rows || [], orderMap };
+  } catch (err) {
+    console.error('[Subscription] Failed to read subscription_categories:', err.message);
+    return { rows: [], orderMap: new Map() };
+  }
+};
+
+const compareCategories = (catA, catB, orderMap = new Map()) => {
+  const keyA = String(catA || '').trim().toLowerCase();
+  const keyB = String(catB || '').trim().toLowerCase();
+  const entryA = orderMap.get(keyA);
+  const entryB = orderMap.get(keyB);
+
+  if (entryA && entryB) {
+    if (entryA.sortOrder !== entryB.sortOrder) {
+      return entryA.sortOrder - entryB.sortOrder;
+    }
+    return entryA.name.localeCompare(entryB.name);
+  }
+  if (entryA) return -1;
+  if (entryB) return 1;
+
+  const fallbackA = getCategoryFallbackOrder(catA);
+  const fallbackB = getCategoryFallbackOrder(catB);
+  if (fallbackA !== fallbackB) return fallbackA - fallbackB;
+  return String(catA || '').localeCompare(String(catB || ''));
+};
+
+const sortCategoriesList = (categories, orderMap = new Map()) => {
+  const seen = new Set();
+  const unique = [];
+  for (const raw of categories) {
+    const clean = String(raw || '').trim();
+    const lower = clean.toLowerCase();
+    if (!clean || RESERVED_CATEGORIES.includes(lower) || seen.has(lower)) continue;
+    seen.add(lower);
+    unique.push(clean);
+  }
+  return unique.sort((a, b) => compareCategories(a, b, orderMap));
+};
+
+const upsertCategoryRow = async (client, name, sortOrder) => {
+  const updated = await client.$executeRawUnsafe(
+    `UPDATE subscription_categories
+     SET name = $1, "sortOrder" = $2, "updatedAt" = NOW()
+     WHERE LOWER(name) = LOWER($1)`,
+    name,
+    sortOrder
+  );
+  if (!updated) {
+    await client.$executeRawUnsafe(
+      `INSERT INTO subscription_categories (name, "sortOrder", "createdAt", "updatedAt")
+       VALUES ($1, $2, NOW(), NOW())
+       ON CONFLICT (name) DO UPDATE
+       SET "sortOrder" = EXCLUDED."sortOrder", "updatedAt" = NOW()`,
+      name,
+      sortOrder
+    );
+  }
+};
+
+const buildOrderedCategoryList = async (plansInput = null) => {
+  const [{ rows, orderMap }, plans] = await Promise.all([
+    getCategoryOrderMap(),
+    plansInput
+      ? Promise.resolve(plansInput)
+      : prisma.subscriptionPlan.findMany({
+          select: { category: true, name: true, description: true, type: true },
+        }),
+  ]);
+
+  const dbTableNames = rows
+    .map((r) => String(r.name || '').trim())
+    .filter((c) => c && !RESERVED_CATEGORIES.includes(c.toLowerCase()));
+  const planNames = plans
+    .map((p) => resolvePlanCategory(p))
+    .filter((c) => c && !RESERVED_CATEGORIES.includes(c.toLowerCase()));
+
+  const sortedNames = sortCategoriesList([...dbTableNames, ...planNames], orderMap);
+  return { sortedNames, orderMap };
+};
+
 export const getSubscriptionCategories = async (req, res) => {
   try {
-    const plans = await prisma.subscriptionPlan.findMany({
-      select: { category: true, name: true, description: true },
+    const { sortedNames, orderMap } = await buildOrderedCategoryList();
+    if (req.query?.includeMeta === 'true') {
+      const items = sortedNames.map((name, idx) => ({
+        name,
+        sortOrder: orderMap.get(name.toLowerCase())?.sortOrder ?? idx + 1,
+      }));
+      return res.json(items);
+    }
+    res.json(sortedNames);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const createSubscriptionCategory = async (req, res) => {
+  try {
+    const trimmed = String(req.body?.name || '').trim();
+    if (!trimmed) {
+      return res.status(400).json({ error: 'Category name is required' });
+    }
+    if (RESERVED_CATEGORIES.includes(trimmed.toLowerCase())) {
+      return res.status(400).json({ error: `"${trimmed}" is reserved and cannot be used as a category name` });
+    }
+
+    await ensureCategoryTable();
+    const { sortedNames, orderMap } = await buildOrderedCategoryList();
+    if (sortedNames.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
+      return res.status(400).json({ error: `Category "${trimmed}" already exists` });
+    }
+
+    const requestedOrder = req.body?.sortOrder;
+    let nextOrder = sortedNames.length + 1;
+    if (requestedOrder !== undefined && requestedOrder !== null && requestedOrder !== '') {
+      const parsed = Number(requestedOrder);
+      if (Number.isFinite(parsed)) {
+        nextOrder = Math.max(1, Math.round(parsed));
+      }
+    } else {
+      const existingMax = Array.from(orderMap.values()).reduce(
+        (max, item) => Math.max(max, item.sortOrder || 0),
+        0
+      );
+      nextOrder = Math.max(existingMax + 1, sortedNames.length + 1);
+    }
+
+    await upsertCategoryRow(prisma, trimmed, nextOrder);
+    res.status(201).json({
+      success: true,
+      category: { name: trimmed, sortOrder: nextOrder },
     });
-    const dbCategories = plans
-      .map((p) => resolvePlanCategory(p))
-      .filter((c) => c && !['general', 'all'].includes(c.toLowerCase()));
-    const allCategories = Array.from(new Set(dbCategories));
-    res.json(allCategories);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const reorderSubscriptionCategories = async (req, res) => {
+  try {
+    const rawInput = Array.isArray(req.body?.order)
+      ? req.body.order
+      : Array.isArray(req.body?.categories)
+        ? req.body.categories
+        : null;
+
+    if (!rawInput || rawInput.length === 0) {
+      return res.status(400).json({ error: 'A non-empty list of categories is required' });
+    }
+
+    const seen = new Set();
+    const normalized = [];
+    rawInput.forEach((entry, idx) => {
+      const rawName = typeof entry === 'string' ? entry : entry?.name;
+      const cleanName = String(rawName || '').trim();
+      const lower = cleanName.toLowerCase();
+      if (!cleanName || RESERVED_CATEGORIES.includes(lower) || seen.has(lower)) return;
+      seen.add(lower);
+
+      const rawSort = typeof entry === 'object' && entry !== null ? entry.sortOrder : undefined;
+      const parsedSort = rawSort !== undefined && rawSort !== null && rawSort !== '' ? Number(rawSort) : NaN;
+      normalized.push({
+        name: cleanName,
+        sortOrder: Number.isFinite(parsedSort) ? parsedSort : idx + 1,
+        originalIndex: idx,
+      });
+    });
+
+    if (normalized.length === 0) {
+      return res.status(400).json({ error: 'No valid categories provided' });
+    }
+
+    normalized.sort((a, b) => {
+      if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+      return a.originalIndex - b.originalIndex;
+    });
+
+    await ensureCategoryTable();
+    const savedItems = normalized.map((item, idx) => ({
+      name: item.name,
+      sortOrder: idx + 1,
+    }));
+
+    await prisma.$transaction(async (tx) => {
+      for (const item of savedItems) {
+        await upsertCategoryRow(tx, item.name, item.sortOrder);
+      }
+    });
+
+    res.json({
+      success: true,
+      categories: savedItems.map((i) => i.name),
+      items: savedItems,
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const renameSubscriptionCategory = async (req, res) => {
+  try {
+    const trimmedOld = (req.body?.oldName || '').trim();
+    const trimmedNew = (req.body?.newName || '').trim();
+
+    if (!trimmedOld || !trimmedNew) {
+      return res.status(400).json({ error: 'Both old and new category names are required' });
+    }
+    if (RESERVED_CATEGORIES.includes(trimmedNew.toLowerCase())) {
+      return res.status(400).json({ error: `"${trimmedNew}" is reserved and cannot be used as a category name` });
+    }
+
+    await ensureCategoryTable();
+    const [plans, { rows: catRows }] = await Promise.all([
+      prisma.subscriptionPlan.findMany({
+        select: { id: true, category: true, name: true, description: true, type: true },
+      }),
+      getCategoryOrderMap(),
+    ]);
+
+    const existingPlanConflict = plans.some((p) => {
+      const resolved = resolvePlanCategory(p);
+      return (
+        resolved.toLowerCase() === trimmedNew.toLowerCase() &&
+        resolved.toLowerCase() !== trimmedOld.toLowerCase()
+      );
+    });
+    const existingCatConflict = catRows.some((c) => {
+      const cname = String(c.name || '').trim().toLowerCase();
+      return cname === trimmedNew.toLowerCase() && cname !== trimmedOld.toLowerCase();
+    });
+    if (existingPlanConflict || existingCatConflict) {
+      return res.status(400).json({ error: `Category "${trimmedNew}" already exists` });
+    }
+
+    const matchingIds = plans
+      .filter((p) => resolvePlanCategory(p).toLowerCase() === trimmedOld.toLowerCase())
+      .map((p) => p.id);
+
+    if (matchingIds.length > 0) {
+      await prisma.subscriptionPlan.updateMany({
+        where: { id: { in: matchingIds } },
+        data: { category: trimmedNew },
+      });
+    }
+
+    await prisma.$executeRawUnsafe(
+      `UPDATE subscription_categories
+       SET name = $1, "updatedAt" = NOW()
+       WHERE LOWER(name) = LOWER($2)`,
+      trimmedNew,
+      trimmedOld
+    );
+
+    res.json({
+      success: true,
+      oldName: trimmedOld,
+      newName: trimmedNew,
+      updatedCount: matchingIds.length,
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const deleteSubscriptionCategory = async (req, res) => {
+  try {
+    const rawName = req.body?.name ?? req.query?.name ?? '';
+    const trimmedName = String(rawName).trim();
+    if (!trimmedName) {
+      return res.status(400).json({ error: 'Category name is required' });
+    }
+
+    const reassignTo = (req.body?.reassignTo || '').trim() || 'Uncategorized';
+
+    await ensureCategoryTable();
+    const plans = await prisma.subscriptionPlan.findMany({
+      select: { id: true, category: true, name: true, description: true, type: true },
+    });
+
+    const matchingIds = plans
+      .filter((p) => resolvePlanCategory(p).toLowerCase() === trimmedName.toLowerCase())
+      .map((p) => p.id);
+
+    if (matchingIds.length > 0) {
+      await prisma.subscriptionPlan.updateMany({
+        where: { id: { in: matchingIds } },
+        data: { category: reassignTo },
+      });
+    }
+
+    await prisma.$executeRawUnsafe(
+      `DELETE FROM subscription_categories WHERE LOWER(name) = LOWER($1)`,
+      trimmedName
+    );
+
+    res.json({
+      success: true,
+      deletedCategory: trimmedName,
+      movedTo: reassignTo,
+      updatedCount: matchingIds.length,
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -162,23 +506,14 @@ export const createSubscriptionPlan = async (req, res) => {
   }
 };
 
-const getPlanSortValue = (plan) => {
-  const lowerName = (plan.category || plan.name || '').toLowerCase();
-  // "Silver Plus" sits above plain Silver but below Gold
-  if (lowerName.includes('silver plus')) return 1.5;
-  if (lowerName.includes('silver')) return 1;
-  if (lowerName.includes('gold')) return 2;
-  if (lowerName.includes('platinum')) return 3;
-  if (lowerName.includes('diamond')) return 4;
-  return 99;
-};
+const getPlanSortValue = (plan) => getCategoryFallbackOrder(plan.category || plan.name || '');
 
-const sortPlans = (plans) => {
+const sortPlans = (plans, orderMap = new Map()) => {
   return plans.sort((a, b) => {
-    const tierA = getPlanSortValue(a);
-    const tierB = getPlanSortValue(b);
-
-    if (tierA !== tierB) return tierA - tierB;
+    const catA = resolvePlanCategory(a);
+    const catB = resolvePlanCategory(b);
+    const catCmp = compareCategories(catA, catB, orderMap);
+    if (catCmp !== 0) return catCmp;
     if (a.duration !== b.duration) return (a.duration || 0) - (b.duration || 0);
     if (a.maxDuties !== undefined && b.maxDuties !== undefined && a.maxDuties !== b.maxDuties) {
       return (a.maxDuties || 0) - (b.maxDuties || 0);
@@ -189,7 +524,10 @@ const sortPlans = (plans) => {
 
 export const getSubscriptionPlans = async (req, res) => {
   try {
-    const plans = await prisma.subscriptionPlan.findMany();
+    const [plans, { orderMap }] = await Promise.all([
+      prisma.subscriptionPlan.findMany(),
+      getCategoryOrderMap(),
+    ]);
 
     // Automatically resolve and persist any plan stuck under GENERAL or missing category
     for (const plan of plans) {
@@ -203,7 +541,7 @@ export const getSubscriptionPlans = async (req, res) => {
       }
     }
 
-    const sortedPlans = sortPlans(plans);
+    const sortedPlans = sortPlans(plans, orderMap);
 
     res.json(sortedPlans);
   } catch (error) {
@@ -258,13 +596,20 @@ export const updateSubscriptionPlan = async (req, res) => {
 export const deleteSubscriptionPlan = async (req, res) => {
   try {
     const id = req.params.id;
+    const existing = await prisma.subscriptionPlan.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ error: 'Package not found' });
+    }
 
-    await prisma.subscriptionPlan.update({
-      where: { id },
-      data: { isActive: false },
-    });
+    const subCount = await prisma.subscription.count({ where: { planId: id } });
+    if (subCount > 0) {
+      return res.status(400).json({
+        error: `Cannot delete "${existing.name}" because ${subCount} driver subscription(s) are linked to it. Deactivate it instead.`,
+      });
+    }
 
-    res.status(204).send();
+    await prisma.subscriptionPlan.delete({ where: { id } });
+    res.json({ success: true, message: 'Package deleted successfully' });
   } catch (error) {
     res.status(400).json({ error: error.message });
   }
@@ -415,15 +760,27 @@ export const purchaseSubscription = async (req, res) => {
 
 export const getActivePackagesForDrivers = async (req, res) => {
   try {
-    const packages = await prisma.subscriptionPlan.findMany({
-      where: {
-        isActive: true
-      }
-    });
+    const [packages, { orderMap }] = await Promise.all([
+      prisma.subscriptionPlan.findMany({
+        where: {
+          isActive: true
+        }
+      }),
+      getCategoryOrderMap(),
+    ]);
 
-    const sortedPackages = sortPlans(packages);
+    const normalized = packages.map((pkg) => ({
+      ...pkg,
+      category: resolvePlanCategory(pkg),
+    }));
 
-    res.json({ success: true, packages: sortedPackages });
+    const sortedPackages = sortPlans(normalized, orderMap);
+    const categories = sortCategoriesList(
+      sortedPackages.map((p) => p.category),
+      orderMap
+    );
+
+    res.json({ success: true, packages: sortedPackages, categories });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
