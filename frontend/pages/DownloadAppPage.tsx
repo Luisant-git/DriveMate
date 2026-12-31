@@ -80,8 +80,8 @@ export const DownloadAppPage: React.FC<DownloadAppPageProps> = ({
                 <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
                     <p>© {new Date().getFullYear()} SNPNBC Consultancy Services · makecallsnp.com</p>
                     <div className="flex items-center gap-4">
-                        <a href="tel:9945688814" className="hover:text-white transition-colors">
-                            24/7 Desk: 9945688814
+                        <a href="tel:8884547768" className="hover:text-white transition-colors">
+                            24/7 Desk: 8884547768
                         </a>
                         <button type="button" onClick={() => navigate('/support')} className="hover:text-white transition-colors">
                             Support

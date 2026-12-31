@@ -13,12 +13,12 @@ const HELPLINE_NUMBERS = [
     {
         label: 'Primary Helpline',
         display: '99456 88814',
-        number: '9945688814',
+        number: '8884547768',
     },
     {
         label: 'Alternate Helpline',
         display: '99456 88815',
-        number: '9945688815',
+        number: '8884557768',
     },
 ];
 
@@ -53,7 +53,7 @@ const TaxiService: React.FC<TaxiServiceProps> = ({ currentUser = null, onGetStar
 
     const handleCopy = (num: string) => {
         if (navigator.clipboard?.writeText) {
-            navigator.clipboard.writeText(num).catch(() => {});
+            navigator.clipboard.writeText(num).catch(() => { });
         }
         setCopiedNumber(num);
         setTimeout(() => {
@@ -136,7 +136,7 @@ const TaxiService: React.FC<TaxiServiceProps> = ({ currentUser = null, onGetStar
                             {/* Clean CTA Buttons */}
                             <div className="flex flex-col sm:flex-row gap-3 pt-1 justify-center lg:justify-start">
                                 <a
-                                    href="tel:9945688814"
+                                    href="tel:8884547768"
                                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#0B192C] hover:bg-[#1E3E62] text-white px-7 py-3.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-all shadow-md"
                                 >
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -305,9 +305,9 @@ const TaxiService: React.FC<TaxiServiceProps> = ({ currentUser = null, onGetStar
                             <h4 className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-3">24/7 Taxi Helpline</h4>
                             <div className="space-y-2 text-sm font-bold">
                                 <div>
-                                    <a href="tel:9945688814" className="text-cyan-300 hover:text-white transition-colors">9945688814</a>
+                                    <a href="tel:8884547768" className="text-cyan-300 hover:text-white transition-colors">8884547768</a>
                                     <span className="mx-2 text-white/30">/</span>
-                                    <a href="tel:9945688815" className="text-cyan-300 hover:text-white transition-colors">9945688815</a>
+                                    <a href="tel:8884557768" className="text-cyan-300 hover:text-white transition-colors">8884557768</a>
                                 </div>
                                 <div className="text-xs font-normal text-gray-400">
                                     Branches: 8884555776 · 8884555775 · 8884774990

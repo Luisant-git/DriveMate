@@ -111,12 +111,12 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                             <span className="inline-flex items-center gap-1 bg-sky-400/20 border border-sky-300/30 text-cyan-200 font-bold uppercase tracking-[0.08em] px-1.5 py-0.5 rounded-full text-[8.5px] whitespace-nowrap">
                                 Toll Free
                             </span>
-                            <a href="tel:9945688814" className="text-[10px] sm:text-[11px] font-extrabold tracking-wide text-white hover:text-amber-300 whitespace-nowrap">
-                                9945688814
+                            <a href="tel:8884547768" className="text-[10px] sm:text-[11px] font-extrabold tracking-wide text-white hover:text-amber-300 whitespace-nowrap">
+                                8884547768
                             </a>
                             <span className="text-sky-400 font-extrabold">·</span>
-                            <a href="tel:9945688815" className="text-[10px] sm:text-[11px] font-extrabold tracking-wide text-white hover:text-amber-300 whitespace-nowrap">
-                                9945688815
+                            <a href="tel:8884557768" className="text-[10px] sm:text-[11px] font-extrabold tracking-wide text-white hover:text-amber-300 whitespace-nowrap">
+                                8884557768
                             </a>
                         </div>
                     </div>
@@ -132,12 +132,12 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
                             </svg>
                             Toll Free
                         </span>
-                        <a href="tel:9945688814" className="text-xs sm:text-[13px] font-extrabold tracking-wider text-white hover:text-amber-300 transition-colors whitespace-nowrap">
-                            9945688814
+                        <a href="tel:8884547768" className="text-xs sm:text-[13px] font-extrabold tracking-wider text-white hover:text-amber-300 transition-colors whitespace-nowrap">
+                            8884547768
                         </a>
                         <span className="text-sky-400 font-extrabold">·</span>
-                        <a href="tel:9945688815" className="text-xs sm:text-[13px] font-extrabold tracking-wider text-white hover:text-amber-300 transition-colors whitespace-nowrap">
-                            9945688815
+                        <a href="tel:8884557768" className="text-xs sm:text-[13px] font-extrabold tracking-wider text-white hover:text-amber-300 transition-colors whitespace-nowrap">
+                            8884557768
                         </a>
                     </div>
                 </div>

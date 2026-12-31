@@ -197,9 +197,9 @@ const AboutPage: React.FC<AboutPageProps> = ({ currentUser = null, onGetStarted,
                                 <div className="py-2.5 flex flex-col min-[360px]:flex-row min-[360px]:items-center justify-between gap-0.5 min-[360px]:gap-3">
                                     <span className="text-gray-500 font-medium shrink-0">24/7 Helpline</span>
                                     <div className="min-[360px]:text-right font-bold text-[#0B192C] whitespace-nowrap">
-                                        <a href="tel:9945688814" className="hover:text-sky-700 transition-colors">9945688814</a>
+                                        <a href="tel:8884547768" className="hover:text-sky-700 transition-colors">8884547768</a>
                                         <span className="mx-1 text-gray-300">/</span>
-                                        <a href="tel:9945688815" className="hover:text-sky-700 transition-colors">9945688815</a>
+                                        <a href="tel:8884557768" className="hover:text-sky-700 transition-colors">8884557768</a>
                                     </div>
                                 </div>
                                 <div className="py-2.5 last:pb-0 flex flex-col min-[360px]:flex-row min-[360px]:items-center justify-between gap-0.5 min-[360px]:gap-3">
@@ -332,9 +332,9 @@ const AboutPage: React.FC<AboutPageProps> = ({ currentUser = null, onGetStarted,
                             <h4 className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-3">24/7 Helpline</h4>
                             <div className="space-y-2 text-sm font-bold">
                                 <div>
-                                    <a href="tel:9945688814" className="text-cyan-300 hover:text-white transition-colors">9945688814</a>
+                                    <a href="tel:8884547768" className="text-cyan-300 hover:text-white transition-colors">8884547768</a>
                                     <span className="mx-2 text-white/30">/</span>
-                                    <a href="tel:9945688815" className="text-cyan-300 hover:text-white transition-colors">9945688815</a>
+                                    <a href="tel:8884557768" className="text-cyan-300 hover:text-white transition-colors">8884557768</a>
                                 </div>
                                 <div className="text-xs font-normal text-gray-400">
                                     Branches: 8884555776 · 8884555775 · 8884774990

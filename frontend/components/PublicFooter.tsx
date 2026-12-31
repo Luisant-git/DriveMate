@@ -53,9 +53,9 @@ const PublicFooter: React.FC<PublicFooterProps> = ({ onDriverPartner }) => {
                             <li className="pb-2.5 border-b border-white/10">
                                 <div className="text-[10px] font-bold uppercase tracking-wider text-cyan-300 mb-1">Toll Free (24/7)</div>
                                 <div className="font-bold text-white whitespace-nowrap">
-                                    <a href="tel:9945688814" className="hover:text-cyan-300 transition-colors">9945688814</a>
+                                    <a href="tel:8884547768" className="hover:text-cyan-300 transition-colors">8884547768</a>
                                     <span className="mx-1.5 text-sky-400/60">/</span>
-                                    <a href="tel:9945688815" className="hover:text-cyan-300 transition-colors">9945688815</a>
+                                    <a href="tel:8884557768" className="hover:text-cyan-300 transition-colors">8884557768</a>
                                 </div>
                             </li>
                             <li>
