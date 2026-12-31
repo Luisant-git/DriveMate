@@ -56,7 +56,11 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({
 
     const handleDownloadApp = () => {
         setMobileMenuOpen(false);
-        navigate('/download-app');
+        window.open(
+            'https://drive.google.com/uc?export=download&id=1z9tTLUnn4yb5xedqSgcfb6_OKhwHW-ow',
+            '_blank',
+            'noopener,noreferrer'
+        );
     };
 
     return (

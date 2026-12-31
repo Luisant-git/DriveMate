@@ -9,6 +9,12 @@ interface DownloadAppPageProps {
     onDriverPartner?: () => void;
 }
 
+const customerApkUrl =
+    'https://drive.google.com/uc?export=download&id=1z9tTLUnn4yb5xedqSgcfb6_OKhwHW-ow';
+
+const driverApkUrl =
+    'https://drive.google.com/uc?export=download&id=16tdiSq0rf6ZDBOCvrzwzSN-uzH3u95VG';
+
 export const DownloadAppPage: React.FC<DownloadAppPageProps> = ({
     currentUser,
     onGetStarted,
@@ -46,19 +52,25 @@ export const DownloadAppPage: React.FC<DownloadAppPageProps> = ({
                     </div>
 
                     <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight leading-snug text-white mb-5">
-                        Mobile Apps Coming Soon
+                        {isDriverApp ? 'Download Driver App' : 'Download Customer App'}
                     </h1>
 
                     <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+                        <a
+                            href={isDriverApp ? driverApkUrl : customerApkUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-[#0B192C] px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-all shadow-md"
+                        >
+                            <span>{isDriverApp ? 'Download Driver APK' : 'Download Customer APK'}</span>
+                            <span className="text-xs leading-none">↓</span>
+                        </a>
+
                         <button
                             type="button"
                             onClick={handlePortalClick}
-                            className="inline-flex items-center justify-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-[#0B192C] px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-all shadow-md"
+                            className="inline-flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] font-bold whitespace-nowrap transition-all"
                         >
-                            <svg className="w-3 h-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
-                                <circle cx="12" cy="12" r="10" />
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" />
-                            </svg>
                             <span>{portalLabel}</span>
                             <span className="text-xs leading-none">→</span>
                         </button>
