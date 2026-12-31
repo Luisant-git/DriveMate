@@ -3,6 +3,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import PublicHeader from '../components/PublicHeader';
 import { User } from '../types';
 
+const customerApkUrl =
+  'https://drive.google.com/uc?export=download&id=1z9tTLUnn4yb5xedqSgcfb6_OKhwHW-ow';
+
+const driverApkUrl =
+  'https://drive.google.com/uc?export=download&id=16tdiSq0rf6ZDBOCvrzwzSN-uzH3u95VG';
+
 const HERO_SLIDES = [
     {
         badge: 'Acting & Doorstep Drivers',
@@ -434,7 +440,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                                 <button
                                     type="button"
                                     className="inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-amber-400 hover:bg-amber-300 text-[#0B192C] px-3 sm:px-6 py-2.5 sm:py-3 rounded-full text-[10px] sm:text-xs font-extrabold uppercase tracking-wide sm:tracking-wider transition-all shadow-lg cursor-pointer whitespace-nowrap"
-                                    onClick={() => navigate('/download-app')}
+                                    onClick={() => window.open(customerApkUrl, '_blank', 'noopener,noreferrer')}
                                 >
                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
                                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -824,7 +830,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                 <section id="app-promo" className="bg-gray-50 px-4 sm:px-6 md:px-12 py-12 sm:py-16 md:py-20">
                     <div className="max-w-6xl mx-auto">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8">
-                            <div onClick={() => navigate('/download-app?type=driver')} className="p-5 sm:p-6 md:p-8 bg-white rounded-2xl border border-gray-200/90 hover:border-gray-300 shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group cursor-pointer">
+                            <div onClick={() => window.open(driverApkUrl, '_blank', 'noopener,noreferrer')} className="p-5 sm:p-6 md:p-8 bg-white rounded-2xl border border-gray-200/90 hover:border-gray-300 shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group cursor-pointer">
                                 <div>
                                     <div className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">For Drivers</div>
                                     <h3 className="text-xl md:text-2xl font-semibold mb-2 text-black">Partner App</h3>
@@ -836,7 +842,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ currentUser = null, onGetStar
                                     </span>
                                 </div>
                             </div>
-                            <div onClick={() => navigate('/download-app?type=customer')} className="p-5 sm:p-6 md:p-8 bg-white rounded-2xl border border-gray-200/90 hover:border-gray-300 shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group cursor-pointer">
+                            <div onClick={() => window.open(customerApkUrl, '_blank', 'noopener,noreferrer')} className="p-5 sm:p-6 md:p-8 bg-white rounded-2xl border border-gray-200/90 hover:border-gray-300 shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group cursor-pointer">
                                 <div>
                                     <div className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">For Customers</div>
                                     <h3 className="text-xl md:text-2xl font-semibold mb-2 text-black">Customer App</h3>
